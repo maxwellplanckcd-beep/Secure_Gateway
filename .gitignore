@@ -1,0 +1,10 @@
+# ETSI specs and internal documents: never in a public repo
+/*.pdf
+third_party/specs/3gpp/
+# large; reproducible from third_party/README.md
+third_party/src/
+third_party/go/
+# build outputs and secrets
+dp/build*/
+bin/
+lab/pki/**/*.key
