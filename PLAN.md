@@ -130,7 +130,7 @@ These are estimates for someone learning both languages; they will move. Milesto
   - `auth = pubkey`, `vips = 0.0.0.0`
   - `proposals = aes128gcm16-prfsha256-ecp256`, `esp_proposals = aes128gcm16`
   - `remote_ts = 172.16.0.0/24`
-- [ ] **Reference SeGW:** strongSwan in a podman container joined to the `segw` namespace (`--network ns:/run/netns/segw`, ARCH §15), using the same certificates. Bring a tunnel up and ping the core.
+- [ ] **Reference SeGW:** strongSwan in the `segw` namespace, using the same certificates (`lab/strongswan/sswan.sh segw start`; see `lab/README.md`). Bring a tunnel up and ping the core.
 - [ ] **Golden vectors:**
   - Capture on `s-out` with tshark into `testdata/ref/*.pcapng`.
   - Run the reference SeGW's charon with `ike = 4` logging. Lab only: level 4 prints secrets. Check exactly what your version prints.

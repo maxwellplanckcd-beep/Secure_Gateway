@@ -1111,7 +1111,7 @@ Prometheus text exposition, written by `internal/metrics` without client librari
 
 - **No-NAT variant:** `henb0` sits directly on 198.51.100.0/24, as 198.51.100.10.
 - **Mode D:** `s-out` and `s-core` carry no IP addresses (§9.2). `segw-tap` holds 198.51.100.1 and the MAC of `s-out`. The DP's outer next hop is `nat-out` (one static MAC). In the core netns, 172.16.0.1 is answered by the DP's ARP responder.
-- **Two strongSwan instances** on one host clash on `/run`. Run the reference SeGW strongSwan (PLAN A1) in a podman container joined to the `segw` namespace (`--network ns:/run/netns/segw`). The HeNB strongSwan runs on the host inside the `henb` namespace.
+- **Several strongSwan instances on one host** (the HeNB emulator, the PLAN A1 reference SeGW, and the system's own strongSwan) would clash on `/run/strongswan`, where charon keeps its PID file and default sockets. `lab/strongswan/sswan.sh` starts each lab charon in its namespace with a private tmpfs on `/run/strongswan`, its settings from `STRONGSWAN_CONF`, and its own vici socket under `/run/segw-lab/` (details in `lab/README.md`).
 
 ## 16. Open decisions
 

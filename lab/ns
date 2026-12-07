@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Runs a command inside a lab namespace, as root, without the proxy variables.
+#
+# Usage: lab/ns <henb|nat|segw|core> <command> [args...]
+# Examples:
+#   lab/ns henb ping -c3 172.16.0.2
+#   lab/ns segw ip xfrm state
+#   lab/ns nat conntrack -F
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+need_root "$@"
+
+if (($# < 2)); then
+	echo "usage: $0 <henb|nat|segw|core> <command> [args...]" >&2
+	exit 2
+fi
+ns=$1
+shift
+exec ip netns exec "$ns" "$@"
