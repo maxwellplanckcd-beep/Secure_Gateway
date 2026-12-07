@@ -59,9 +59,26 @@ There is no `Sk_ai`/`Sk_ar` with AES-GCM. The SPIs come from the capture or from
 Phase A3: same inputs in, same keys out.
 
 **Wireshark decryption:** Edit → Preferences → Protocols → ISAKMP → IKEv2 Decryption Table.
-Add the initiator SPI, the responder SPI, `Sk_ei`, `Sk_er` (hex, exactly as logged, salt
-included) and the encryption algorithm AES-GCM with a 16-octet ICV and a 128-bit key. The
-IKE_AUTH messages then show their decrypted payloads.
+Add one row:
+
+| Field | Value |
+|---|---|
+| Initiator's SPI, Responder's SPI | from IKE_SA_INIT (frame 2 of the capture), 16 hex characters each |
+| SK_ei, SK_er | the `Sk_ei` / `Sk_er` hex from the log, salt included (40 hex characters) |
+| Encryption algorithm | `AES-GCM-128 with 16 octet ICV [RFC5282]` |
+| SK_ai, SK_ar | empty |
+| Integrity algorithm | `NONE [RFC4306]` |
+
+Wireshark then reassembles the IKE_AUTH fragments, shows the decrypted payloads, and marks each
+integrity check `[correct]`. The same works on the command line, with the hex values unquoted:
+
+```bash
+tshark -r testdata/ref/nat-rsa.pcapng -V -Y 'frame.number >= 3 && frame.number <= 6' \
+  -o 'uat:ikev2_decryption_table:<SPIi>,<SPIr>,<SK_ei>,<SK_er>,"AES-GCM-128 with 16 octet ICV [RFC5282]",,,"NONE [RFC4306]"'
+```
+
+Captures taken on the SeGW show every inbound tunnel packet twice: once as ESP, and once as the
+decrypted inner packet, which the Linux kernel re-injects on the interface it arrived on.
 
 ## Other HeNB certificates
 

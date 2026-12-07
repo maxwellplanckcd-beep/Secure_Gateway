@@ -36,6 +36,16 @@ need_root() {
 	fi
 }
 
+# user_mkdir DIR creates DIR (with parents) owned by the user who ran sudo, not by root,
+# so folders inside the repository stay yours.
+user_mkdir() {
+	if [[ -n ${SUDO_USER:-} ]]; then
+		runuser -u "$SUDO_USER" -- mkdir -p "$1"
+	else
+		mkdir -p "$1"
+	fi
+}
+
 # ns_exists NAME succeeds if the lab namespace NAME exists.
 ns_exists() {
 	ip netns list | awk '{print $1}' | grep -qx "$1"

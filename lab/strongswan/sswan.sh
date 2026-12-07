@@ -144,7 +144,7 @@ status) swanctl --uri "$uri" --list-sas ;;
 log) tail -n 50 -f "$rt/charon.log" ;;
 savelog)
 	name=${3:?usage: sswan.sh $role savelog NAME}
-	mkdir -p "$OUT_DIR"
+	user_mkdir "$OUT_DIR"
 	dest="$OUT_DIR/$name.charon.log"
 	cp "$rt/charon.log" "$dest"
 	[[ -n ${SUDO_USER:-} ]] && chown "$SUDO_USER:" "$dest"
