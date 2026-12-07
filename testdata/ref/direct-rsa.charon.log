@@ -1,0 +1,1557 @@
+2026-12-07 13:50:49 00[DMN] Starting IKE charon daemon (strongSwan 6.1.0, Linux 7.3.6-200.fc44.x86_64, x86_64)
+2026-12-07 13:50:49 00[LIB] providers loaded by OpenSSL: default legacy
+2026-12-07 13:50:49 00[LIB] plugin 'sqlite': failed to load - sqlite_plugin_create not found and no plugin file available
+2026-12-07 13:50:49 00[LIB] plugin 'kernel-libipsec': failed to load - kernel_libipsec_plugin_create not found and no plugin file available
+2026-12-07 13:50:49 00[CFG] using '/sbin/resolvconf' to install DNS servers
+2026-12-07 13:50:49 00[LIB] plugin 'eap-tnc': failed to load - eap_tnc_plugin_create not found and no plugin file available
+2026-12-07 13:50:49 00[LIB] plugin 'tnc-pdp': failed to load - tnc_pdp_plugin_create not found and no plugin file available
+2026-12-07 13:50:49 00[LIB] plugin 'tnc-imc': failed to load - tnc_imc_plugin_create not found and no plugin file available
+2026-12-07 13:50:49 00[LIB] plugin 'tnc-imv': failed to load - tnc_imv_plugin_create not found and no plugin file available
+2026-12-07 13:50:49 00[LIB] plugin 'tnc-tnccs': failed to load - tnc_tnccs_plugin_create not found and no plugin file available
+2026-12-07 13:50:49 00[LIB] plugin 'tnccs-20': failed to load - tnccs_20_plugin_create not found and no plugin file available
+2026-12-07 13:50:49 00[CFG] loading ca certificates from '/etc/strongswan/ipsec.d/cacerts'
+2026-12-07 13:50:49 00[CFG] loading aa certificates from '/etc/strongswan/ipsec.d/aacerts'
+2026-12-07 13:50:49 00[CFG] loading ocsp signer certificates from '/etc/strongswan/ipsec.d/ocspcerts'
+2026-12-07 13:50:49 00[CFG] loading attribute certificates from '/etc/strongswan/ipsec.d/acerts'
+2026-12-07 13:50:49 00[CFG] loading crls from '/etc/strongswan/ipsec.d/crls'
+2026-12-07 13:50:49 00[CFG] loading secrets from '/etc/strongswan/ipsec.secrets'
+2026-12-07 13:50:49 00[CFG] opening triplet file /etc/strongswan/ipsec.d/triplets.dat failed: No such file or directory
+2026-12-07 13:50:49 00[CFG] loaded 0 RADIUS server configurations
+2026-12-07 13:50:49 00[CFG] HA config misses local/remote address
+2026-12-07 13:50:49 00[CFG] no script for ext-auth script defined, disabled
+2026-12-07 13:50:49 00[LIB] loaded plugins: charon pkcs11 tpm aesni md4 mgf1 random nonce x509 revocation constraints acert pubkey pkcs1 pkcs7 pgp dnskey sshkey pem openssl pkcs8 fips-prf gmp chapoly xcbc cmac kdf ctr ccm gcm ml drbg curl attr kernel-netlink selinux resolve socket-default bypass-lan farp stroke vici updown eap-identity eap-sim eap-aka eap-aka-3gpp eap-aka-3gpp2 eap-md5 eap-gtc eap-mschapv2 eap-dynamic eap-radius eap-tls eap-ttls eap-peap xauth-eap xauth-pam xauth-noauth dhcp unity counters
+2026-12-07 13:50:49 00[LIB] dropped capabilities, running as uid 0, gid 0
+2026-12-07 13:50:49 00[JOB] spawning 16 worker threads
+2026-12-07 13:50:49 05[IKE] installed bypass policy for 10.200.0.0/24
+2026-12-07 13:50:49 05[IKE] installed bypass policy for 172.16.0.0/24
+2026-12-07 13:50:49 05[IKE] installed bypass policy for 198.51.100.0/24
+2026-12-07 13:50:50 13[CFG] vici client 1 connected
+2026-12-07 13:50:50 15[CFG] vici client 1 requests: get-keys
+2026-12-07 13:50:50 09[CFG] vici client 1 requests: get-shared
+2026-12-07 13:50:50 11[CFG] vici client 1 requests: load-cert
+2026-12-07 13:50:50 11[CFG] loaded certificate 'CN=segw'
+2026-12-07 13:50:50 16[CFG] vici client 1 requests: load-cert
+2026-12-07 13:50:50 16[CFG] loaded certificate 'CN=operator-root'
+2026-12-07 13:50:50 05[CFG] vici client 1 requests: load-cert
+2026-12-07 13:50:50 05[CFG] loaded certificate 'CN=vendor-root'
+2026-12-07 13:50:50 12[CFG] vici client 1 requests: load-key
+2026-12-07 13:50:50 12[CFG] loaded RSA private key
+2026-12-07 13:50:50 15[CFG] vici client 1 requests: get-authorities
+2026-12-07 13:50:50 09[CFG] vici client 1 requests: get-pools
+2026-12-07 13:50:50 11[CFG] vici client 1 requests: load-pool
+2026-12-07 13:50:50 11[CFG] added vici pool henb-pool: 10.200.0.1, 254 entries
+2026-12-07 13:50:50 15[CFG] vici client 1 requests: get-conns
+2026-12-07 13:50:50 05[CFG] vici client 1 requests: load-conn
+2026-12-07 13:50:50 05[CFG]  conn henb:
+2026-12-07 13:50:50 05[CFG]   child s1:
+2026-12-07 13:50:50 05[CFG]    rekey_time = 3600
+2026-12-07 13:50:50 05[CFG]    life_time = 3960
+2026-12-07 13:50:50 05[CFG]    rand_time = 360
+2026-12-07 13:50:50 05[CFG]    rekey_bytes = 0
+2026-12-07 13:50:50 05[CFG]    life_bytes = 0
+2026-12-07 13:50:50 05[CFG]    rand_bytes = 0
+2026-12-07 13:50:50 05[CFG]    rekey_packets = 0
+2026-12-07 13:50:50 05[CFG]    life_packets = 0
+2026-12-07 13:50:50 05[CFG]    rand_packets = 0
+2026-12-07 13:50:50 05[CFG]    updown = (null)
+2026-12-07 13:50:50 05[CFG]    hostaccess = 0
+2026-12-07 13:50:50 05[CFG]    ipcomp = 0
+2026-12-07 13:50:50 05[CFG]    mode = TUNNEL
+2026-12-07 13:50:50 05[CFG]    policies = 1
+2026-12-07 13:50:50 05[CFG]    policies_fwd_out = 0
+2026-12-07 13:50:50 05[CFG]    dpd_action = none
+2026-12-07 13:50:50 05[CFG]    start_action = none
+2026-12-07 13:50:50 05[CFG]    close_action = none
+2026-12-07 13:50:50 05[CFG]    reqid = 0
+2026-12-07 13:50:50 05[CFG]    tfc = 0
+2026-12-07 13:50:50 05[CFG]    priority = 0
+2026-12-07 13:50:50 05[CFG]    interface = (null)
+2026-12-07 13:50:50 05[CFG]    if_id_in = 0
+2026-12-07 13:50:50 05[CFG]    if_id_out = 0
+2026-12-07 13:50:50 05[CFG]    mark_in = 0/0
+2026-12-07 13:50:50 05[CFG]    mark_in_sa = 0
+2026-12-07 13:50:50 05[CFG]    mark_out = 0/0
+2026-12-07 13:50:50 05[CFG]    set_mark_in = 0/0
+2026-12-07 13:50:50 05[CFG]    set_mark_out = 0/0
+2026-12-07 13:50:50 05[CFG]    label = (null)
+2026-12-07 13:50:50 05[CFG]    label_mode = system
+2026-12-07 13:50:50 05[CFG]    inactivity = 0
+2026-12-07 13:50:50 05[CFG]    proposals = ESP:AES_GCM_16_128/ECP_256/NO_EXT_SEQ
+2026-12-07 13:50:50 05[CFG]    local_ts = 172.16.0.0/24
+2026-12-07 13:50:50 05[CFG]    remote_ts = dynamic
+2026-12-07 13:50:50 05[CFG]    per_cpu_sas = 0
+2026-12-07 13:50:50 05[CFG]    hw_offload = no
+2026-12-07 13:50:50 05[CFG]    sha256_96 = 0
+2026-12-07 13:50:50 05[CFG]    copy_df = 1
+2026-12-07 13:50:50 05[CFG]    copy_ecn = 1
+2026-12-07 13:50:50 05[CFG]    copy_dscp = out
+2026-12-07 13:50:50 05[CFG]    icmp = 0
+2026-12-07 13:50:50 05[CFG]   version = 2
+2026-12-07 13:50:50 05[CFG]   local_addrs = 198.51.100.1
+2026-12-07 13:50:50 05[CFG]   remote_addrs = %any
+2026-12-07 13:50:50 05[CFG]   local_port = 500
+2026-12-07 13:50:50 05[CFG]   remote_port = 500
+2026-12-07 13:50:50 05[CFG]   send_certreq = 1
+2026-12-07 13:50:50 05[CFG]   send_cert = CERT_SEND_IF_ASKED
+2026-12-07 13:50:50 05[CFG]   ocsp = OCSP_SEND_REPLY
+2026-12-07 13:50:50 05[CFG]   ppk_id = (null)
+2026-12-07 13:50:50 05[CFG]   ppk_required = 0
+2026-12-07 13:50:50 05[CFG]   mobike = 1
+2026-12-07 13:50:50 05[CFG]   aggressive = 0
+2026-12-07 13:50:50 05[CFG]   pull = 1
+2026-12-07 13:50:50 05[CFG]   dscp = 0x00
+2026-12-07 13:50:50 05[CFG]   encap = 0
+2026-12-07 13:50:50 05[CFG]   dpd_delay = 0
+2026-12-07 13:50:50 05[CFG]   dpd_timeout = 0
+2026-12-07 13:50:50 05[CFG]   fragmentation = 2
+2026-12-07 13:50:50 05[CFG]   childless = 0
+2026-12-07 13:50:50 05[CFG]   unique = UNIQUE_REPLACE
+2026-12-07 13:50:50 05[CFG]   keyingtries = 1
+2026-12-07 13:50:50 05[CFG]   reauth_time = 0
+2026-12-07 13:50:50 05[CFG]   rekey_time = 14400
+2026-12-07 13:50:50 05[CFG]   over_time = 1440
+2026-12-07 13:50:50 05[CFG]   rand_time = 1440
+2026-12-07 13:50:50 05[CFG]   proposals = IKE:AES_GCM_16_128/PRF_HMAC_SHA2_256/ECP_256
+2026-12-07 13:50:50 05[CFG]   if_id_in = 0
+2026-12-07 13:50:50 05[CFG]   if_id_out = 0
+2026-12-07 13:50:50 05[CFG]   local:
+2026-12-07 13:50:50 05[CFG]    id = segw.operator.test
+2026-12-07 13:50:50 05[CFG]    class = public key
+2026-12-07 13:50:50 05[CFG]    cert = CN=segw
+2026-12-07 13:50:50 05[CFG]   remote:
+2026-12-07 13:50:50 05[CFG]    class = public key
+2026-12-07 13:50:50 05[CFG]    cacert = CN=vendor-root
+2026-12-07 13:50:50 05[CFG] added vici connection: henb
+2026-12-07 13:50:50 12[CFG] vici client 1 disconnected
+2026-12-07 13:50:51 03[ENC] parsing header of message
+2026-12-07 13:50:51 03[ENC] parsing HEADER payload, 264 bytes left
+2026-12-07 13:50:51 03[ENC]   parsing rule 0 IKE_SPI
+2026-12-07 13:50:51 03[ENC]   parsing rule 1 IKE_SPI
+2026-12-07 13:50:51 03[ENC]   parsing rule 2 U_INT_8
+2026-12-07 13:50:51 03[ENC]   parsing rule 3 U_INT_4
+2026-12-07 13:50:51 03[ENC]   parsing rule 4 U_INT_4
+2026-12-07 13:50:51 03[ENC]   parsing rule 5 U_INT_8
+2026-12-07 13:50:51 03[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 03[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 03[ENC]   parsing rule 8 FLAG
+2026-12-07 13:50:51 03[ENC]   parsing rule 9 FLAG
+2026-12-07 13:50:51 03[ENC]   parsing rule 10 FLAG
+2026-12-07 13:50:51 03[ENC]   parsing rule 11 FLAG
+2026-12-07 13:50:51 03[ENC]   parsing rule 12 FLAG
+2026-12-07 13:50:51 03[ENC]   parsing rule 13 FLAG
+2026-12-07 13:50:51 03[ENC]   parsing rule 14 U_INT_32
+2026-12-07 13:50:51 03[ENC]   parsing rule 15 HEADER_LENGTH
+2026-12-07 13:50:51 03[ENC] parsing HEADER payload finished
+2026-12-07 13:50:51 03[ENC] parsed a IKE_SA_INIT request header
+2026-12-07 13:50:51 16[NET] received packet: from 198.51.100.10[500] to 198.51.100.1[500] (264 bytes)
+2026-12-07 13:50:51 16[ENC] parsing body of message, first payload is SECURITY_ASSOCIATION
+2026-12-07 13:50:51 16[ENC] starting parsing a SECURITY_ASSOCIATION payload
+2026-12-07 13:50:51 16[ENC] parsing SECURITY_ASSOCIATION payload, 236 bytes left
+2026-12-07 13:50:51 16[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   parsing rule 1 FLAG
+2026-12-07 13:50:51 16[ENC]   parsing rule 2 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 3 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 4 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 5 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 8 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   parsing rule 10 LIST of PROPOSAL_SUBSTRUCTURE
+2026-12-07 13:50:51 16[ENC]   36 bytes left, parsing recursively PROPOSAL_SUBSTRUCTURE
+2026-12-07 13:50:51 16[ENC] parsing PROPOSAL_SUBSTRUCTURE payload, 232 bytes left
+2026-12-07 13:50:51 16[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   parsing rule 1 RESERVED_BYTE
+2026-12-07 13:50:51 16[ENC]   parsing rule 2 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   parsing rule 3 U_INT_8
+2026-12-07 13:50:51 16[ENC]   parsing rule 4 U_INT_8
+2026-12-07 13:50:51 16[ENC]   parsing rule 5 SPI_SIZE
+2026-12-07 13:50:51 16[ENC]   parsing rule 6 U_INT_8
+2026-12-07 13:50:51 16[ENC]   parsing rule 7 SPI
+2026-12-07 13:50:51 16[ENC]   parsing rule 8 LIST of TRANSFORM_SUBSTRUCTURE
+2026-12-07 13:50:51 16[ENC]   28 bytes left, parsing recursively TRANSFORM_SUBSTRUCTURE
+2026-12-07 13:50:51 16[ENC] parsing TRANSFORM_SUBSTRUCTURE payload, 224 bytes left
+2026-12-07 13:50:51 16[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   parsing rule 1 RESERVED_BYTE
+2026-12-07 13:50:51 16[ENC]   parsing rule 2 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   parsing rule 3 U_INT_8
+2026-12-07 13:50:51 16[ENC]   parsing rule 4 RESERVED_BYTE
+2026-12-07 13:50:51 16[ENC]   parsing rule 5 U_INT_16
+2026-12-07 13:50:51 16[ENC]   parsing rule 6 LIST of TRANSFORM_ATTRIBUTE
+2026-12-07 13:50:51 16[ENC]   4 bytes left, parsing recursively TRANSFORM_ATTRIBUTE
+2026-12-07 13:50:51 16[ENC] parsing TRANSFORM_ATTRIBUTE payload, 216 bytes left
+2026-12-07 13:50:51 16[ENC]   parsing rule 0 ATTRIBUTE_FORMAT
+2026-12-07 13:50:51 16[ENC]   parsing rule 1 ATTRIBUTE_TYPE
+2026-12-07 13:50:51 16[ENC]   parsing rule 2 ATTRIBUTE_LENGTH_OR_VALUE
+2026-12-07 13:50:51 16[ENC]   parsing rule 3 ATTRIBUTE_VALUE
+2026-12-07 13:50:51 16[ENC] parsing TRANSFORM_ATTRIBUTE payload finished
+2026-12-07 13:50:51 16[ENC] parsing TRANSFORM_SUBSTRUCTURE payload finished
+2026-12-07 13:50:51 16[ENC]   16 bytes left, parsing recursively TRANSFORM_SUBSTRUCTURE
+2026-12-07 13:50:51 16[ENC] parsing TRANSFORM_SUBSTRUCTURE payload, 212 bytes left
+2026-12-07 13:50:51 16[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   parsing rule 1 RESERVED_BYTE
+2026-12-07 13:50:51 16[ENC]   parsing rule 2 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   parsing rule 3 U_INT_8
+2026-12-07 13:50:51 16[ENC]   parsing rule 4 RESERVED_BYTE
+2026-12-07 13:50:51 16[ENC]   parsing rule 5 U_INT_16
+2026-12-07 13:50:51 16[ENC]   parsing rule 6 LIST of TRANSFORM_ATTRIBUTE
+2026-12-07 13:50:51 16[ENC] parsing TRANSFORM_SUBSTRUCTURE payload finished
+2026-12-07 13:50:51 16[ENC]   8 bytes left, parsing recursively TRANSFORM_SUBSTRUCTURE
+2026-12-07 13:50:51 16[ENC] parsing TRANSFORM_SUBSTRUCTURE payload, 204 bytes left
+2026-12-07 13:50:51 16[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   parsing rule 1 RESERVED_BYTE
+2026-12-07 13:50:51 16[ENC]   parsing rule 2 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   parsing rule 3 U_INT_8
+2026-12-07 13:50:51 16[ENC]   parsing rule 4 RESERVED_BYTE
+2026-12-07 13:50:51 16[ENC]   parsing rule 5 U_INT_16
+2026-12-07 13:50:51 16[ENC]   parsing rule 6 LIST of TRANSFORM_ATTRIBUTE
+2026-12-07 13:50:51 16[ENC] parsing TRANSFORM_SUBSTRUCTURE payload finished
+2026-12-07 13:50:51 16[ENC] parsing PROPOSAL_SUBSTRUCTURE payload finished
+2026-12-07 13:50:51 16[ENC] parsing SECURITY_ASSOCIATION payload finished
+2026-12-07 13:50:51 16[ENC] verifying payload of type SECURITY_ASSOCIATION
+2026-12-07 13:50:51 16[ENC] SECURITY_ASSOCIATION payload verified, adding to payload list
+2026-12-07 13:50:51 16[ENC] starting parsing a KEY_EXCHANGE payload
+2026-12-07 13:50:51 16[ENC] parsing KEY_EXCHANGE payload, 196 bytes left
+2026-12-07 13:50:51 16[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   parsing rule 1 FLAG
+2026-12-07 13:50:51 16[ENC]   parsing rule 2 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 3 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 4 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 5 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 8 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   parsing rule 10 U_INT_16
+2026-12-07 13:50:51 16[ENC]   parsing rule 11 RESERVED_BYTE
+2026-12-07 13:50:51 16[ENC]   parsing rule 12 RESERVED_BYTE
+2026-12-07 13:50:51 16[ENC]   parsing rule 13 CHUNK_DATA
+2026-12-07 13:50:51 16[ENC] parsing KEY_EXCHANGE payload finished
+2026-12-07 13:50:51 16[ENC] verifying payload of type KEY_EXCHANGE
+2026-12-07 13:50:51 16[ENC] KEY_EXCHANGE payload verified, adding to payload list
+2026-12-07 13:50:51 16[ENC] starting parsing a NONCE payload
+2026-12-07 13:50:51 16[ENC] parsing NONCE payload, 124 bytes left
+2026-12-07 13:50:51 16[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   parsing rule 1 FLAG
+2026-12-07 13:50:51 16[ENC]   parsing rule 2 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 3 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 4 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 5 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 8 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   parsing rule 10 CHUNK_DATA
+2026-12-07 13:50:51 16[ENC] parsing NONCE payload finished
+2026-12-07 13:50:51 16[ENC] verifying payload of type NONCE
+2026-12-07 13:50:51 16[ENC] NONCE payload verified, adding to payload list
+2026-12-07 13:50:51 16[ENC] starting parsing a NOTIFY payload
+2026-12-07 13:50:51 16[ENC] parsing NOTIFY payload, 88 bytes left
+2026-12-07 13:50:51 16[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   parsing rule 1 FLAG
+2026-12-07 13:50:51 16[ENC]   parsing rule 2 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 3 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 4 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 5 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 8 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   parsing rule 10 U_INT_8
+2026-12-07 13:50:51 16[ENC]   parsing rule 11 SPI_SIZE
+2026-12-07 13:50:51 16[ENC]   parsing rule 12 U_INT_16
+2026-12-07 13:50:51 16[ENC]   parsing rule 13 SPI
+2026-12-07 13:50:51 16[ENC]   parsing rule 14 CHUNK_DATA
+2026-12-07 13:50:51 16[ENC] parsing NOTIFY payload finished
+2026-12-07 13:50:51 16[ENC] verifying payload of type NOTIFY
+2026-12-07 13:50:51 16[ENC] NOTIFY payload verified, adding to payload list
+2026-12-07 13:50:51 16[ENC] starting parsing a NOTIFY payload
+2026-12-07 13:50:51 16[ENC] parsing NOTIFY payload, 60 bytes left
+2026-12-07 13:50:51 16[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   parsing rule 1 FLAG
+2026-12-07 13:50:51 16[ENC]   parsing rule 2 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 3 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 4 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 5 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 8 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   parsing rule 10 U_INT_8
+2026-12-07 13:50:51 16[ENC]   parsing rule 11 SPI_SIZE
+2026-12-07 13:50:51 16[ENC]   parsing rule 12 U_INT_16
+2026-12-07 13:50:51 16[ENC]   parsing rule 13 SPI
+2026-12-07 13:50:51 16[ENC]   parsing rule 14 CHUNK_DATA
+2026-12-07 13:50:51 16[ENC] parsing NOTIFY payload finished
+2026-12-07 13:50:51 16[ENC] verifying payload of type NOTIFY
+2026-12-07 13:50:51 16[ENC] NOTIFY payload verified, adding to payload list
+2026-12-07 13:50:51 16[ENC] starting parsing a NOTIFY payload
+2026-12-07 13:50:51 16[ENC] parsing NOTIFY payload, 32 bytes left
+2026-12-07 13:50:51 16[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   parsing rule 1 FLAG
+2026-12-07 13:50:51 16[ENC]   parsing rule 2 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 3 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 4 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 5 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 8 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   parsing rule 10 U_INT_8
+2026-12-07 13:50:51 16[ENC]   parsing rule 11 SPI_SIZE
+2026-12-07 13:50:51 16[ENC]   parsing rule 12 U_INT_16
+2026-12-07 13:50:51 16[ENC]   parsing rule 13 SPI
+2026-12-07 13:50:51 16[ENC]   parsing rule 14 CHUNK_DATA
+2026-12-07 13:50:51 16[ENC] parsing NOTIFY payload finished
+2026-12-07 13:50:51 16[ENC] verifying payload of type NOTIFY
+2026-12-07 13:50:51 16[ENC] NOTIFY payload verified, adding to payload list
+2026-12-07 13:50:51 16[ENC] starting parsing a NOTIFY payload
+2026-12-07 13:50:51 16[ENC] parsing NOTIFY payload, 24 bytes left
+2026-12-07 13:50:51 16[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   parsing rule 1 FLAG
+2026-12-07 13:50:51 16[ENC]   parsing rule 2 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 3 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 4 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 5 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 8 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   parsing rule 10 U_INT_8
+2026-12-07 13:50:51 16[ENC]   parsing rule 11 SPI_SIZE
+2026-12-07 13:50:51 16[ENC]   parsing rule 12 U_INT_16
+2026-12-07 13:50:51 16[ENC]   parsing rule 13 SPI
+2026-12-07 13:50:51 16[ENC]   parsing rule 14 CHUNK_DATA
+2026-12-07 13:50:51 16[ENC] parsing NOTIFY payload finished
+2026-12-07 13:50:51 16[ENC] verifying payload of type NOTIFY
+2026-12-07 13:50:51 16[ENC] NOTIFY payload verified, adding to payload list
+2026-12-07 13:50:51 16[ENC] starting parsing a NOTIFY payload
+2026-12-07 13:50:51 16[ENC] parsing NOTIFY payload, 8 bytes left
+2026-12-07 13:50:51 16[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   parsing rule 1 FLAG
+2026-12-07 13:50:51 16[ENC]   parsing rule 2 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 3 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 4 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 5 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 8 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   parsing rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   parsing rule 10 U_INT_8
+2026-12-07 13:50:51 16[ENC]   parsing rule 11 SPI_SIZE
+2026-12-07 13:50:51 16[ENC]   parsing rule 12 U_INT_16
+2026-12-07 13:50:51 16[ENC]   parsing rule 13 SPI
+2026-12-07 13:50:51 16[ENC]   parsing rule 14 CHUNK_DATA
+2026-12-07 13:50:51 16[ENC] parsing NOTIFY payload finished
+2026-12-07 13:50:51 16[ENC] verifying payload of type NOTIFY
+2026-12-07 13:50:51 16[ENC] NOTIFY payload verified, adding to payload list
+2026-12-07 13:50:51 16[ENC] process payload of type SECURITY_ASSOCIATION
+2026-12-07 13:50:51 16[ENC] process payload of type KEY_EXCHANGE
+2026-12-07 13:50:51 16[ENC] process payload of type NONCE
+2026-12-07 13:50:51 16[ENC] process payload of type NOTIFY
+2026-12-07 13:50:51 16[ENC] process payload of type NOTIFY
+2026-12-07 13:50:51 16[ENC] process payload of type NOTIFY
+2026-12-07 13:50:51 16[ENC] process payload of type NOTIFY
+2026-12-07 13:50:51 16[ENC] process payload of type NOTIFY
+2026-12-07 13:50:51 16[ENC] verifying message structure
+2026-12-07 13:50:51 16[ENC] found payload of type NOTIFY
+2026-12-07 13:50:51 16[ENC] found payload of type NOTIFY
+2026-12-07 13:50:51 16[ENC] found payload of type NOTIFY
+2026-12-07 13:50:51 16[ENC] found payload of type NOTIFY
+2026-12-07 13:50:51 16[ENC] found payload of type NOTIFY
+2026-12-07 13:50:51 16[ENC] found payload of type SECURITY_ASSOCIATION
+2026-12-07 13:50:51 16[ENC] found payload of type KEY_EXCHANGE
+2026-12-07 13:50:51 16[ENC] found payload of type NONCE
+2026-12-07 13:50:51 16[ENC] parsed IKE_SA_INIT request 0 [ SA KE No N(NATD_S_IP) N(NATD_D_IP) N(FRAG_SUP) N(HASH_ALG) N(REDIR_SUP) ]
+2026-12-07 13:50:51 16[CFG] looking for an IKEv2 config for 198.51.100.1...198.51.100.10
+2026-12-07 13:50:51 16[CFG]   candidate: 198.51.100.1...%any, prio 1076
+2026-12-07 13:50:51 16[CFG] found matching ike config: 198.51.100.1...%any with prio 1076
+2026-12-07 13:50:51 16[IKE] local endpoint changed from 0.0.0.0[500] to 198.51.100.1[500]
+2026-12-07 13:50:51 16[IKE] remote endpoint changed from 0.0.0.0 to 198.51.100.10[500]
+2026-12-07 13:50:51 16[IKE] 198.51.100.10 is initiating IKE_SA (unnamed)[1]
+2026-12-07 13:50:51 16[IKE] IKE_SA (unnamed)[1] state change: CREATED => CONNECTING
+2026-12-07 13:50:51 16[CFG] selecting proposal:
+2026-12-07 13:50:51 16[CFG]   proposal matches
+2026-12-07 13:50:51 16[CFG] received proposals: IKE:AES_GCM_16_128/PRF_HMAC_SHA2_256/ECP_256
+2026-12-07 13:50:51 16[CFG] configured proposals: IKE:AES_GCM_16_128/PRF_HMAC_SHA2_256/ECP_256
+2026-12-07 13:50:51 16[CFG] selected proposal: IKE:AES_GCM_16_128/PRF_HMAC_SHA2_256/ECP_256
+2026-12-07 13:50:51 16[CFG] received supported signature hash algorithms: sha256 sha384 sha512 identity
+2026-12-07 13:50:51 16[IKE] natd_chunk => 22 bytes @ 0x7fc58801de20
+2026-12-07 13:50:51 16[IKE]    0: 29 30 E2 97 EE 76 C8 50 00 00 00 00 00 00 00 00  )0...v.P........
+2026-12-07 13:50:51 16[IKE]   16: C6 33 64 01 01 F4                                .3d...
+2026-12-07 13:50:51 16[IKE] natd_hash => 20 bytes @ 0x7fc58801df30
+2026-12-07 13:50:51 16[IKE]    0: DB FB 26 90 A8 7B 15 B4 EF 25 17 11 52 01 2C 57  ..&..{...%..R.,W
+2026-12-07 13:50:51 16[IKE]   16: 26 13 CE 1B                                      &...
+2026-12-07 13:50:51 16[IKE] natd_chunk => 22 bytes @ 0x7fc58801de20
+2026-12-07 13:50:51 16[IKE]    0: 29 30 E2 97 EE 76 C8 50 00 00 00 00 00 00 00 00  )0...v.P........
+2026-12-07 13:50:51 16[IKE]   16: C6 33 64 0A 01 F4                                .3d...
+2026-12-07 13:50:51 16[IKE] natd_hash => 20 bytes @ 0x7fc58801df50
+2026-12-07 13:50:51 16[IKE]    0: E1 7D 50 A4 3F A4 17 C5 47 1A 8B 89 98 D0 9A 63  .}P.?...G......c
+2026-12-07 13:50:51 16[IKE]   16: F1 49 14 AA                                      .I..
+2026-12-07 13:50:51 16[IKE] precalculated src_hash => 20 bytes @ 0x7fc58801df50
+2026-12-07 13:50:51 16[IKE]    0: E1 7D 50 A4 3F A4 17 C5 47 1A 8B 89 98 D0 9A 63  .}P.?...G......c
+2026-12-07 13:50:51 16[IKE]   16: F1 49 14 AA                                      .I..
+2026-12-07 13:50:51 16[IKE] precalculated dst_hash => 20 bytes @ 0x7fc58801df30
+2026-12-07 13:50:51 16[IKE]    0: DB FB 26 90 A8 7B 15 B4 EF 25 17 11 52 01 2C 57  ..&..{...%..R.,W
+2026-12-07 13:50:51 16[IKE]   16: 26 13 CE 1B                                      &...
+2026-12-07 13:50:51 16[IKE] received src_hash => 20 bytes @ 0x7fc58801a8c0
+2026-12-07 13:50:51 16[IKE]    0: E1 7D 50 A4 3F A4 17 C5 47 1A 8B 89 98 D0 9A 63  .}P.?...G......c
+2026-12-07 13:50:51 16[IKE]   16: F1 49 14 AA                                      .I..
+2026-12-07 13:50:51 16[IKE] received dst_hash => 20 bytes @ 0x7fc58801a9f0
+2026-12-07 13:50:51 16[IKE]    0: DB FB 26 90 A8 7B 15 B4 EF 25 17 11 52 01 2C 57  ..&..{...%..R.,W
+2026-12-07 13:50:51 16[IKE]   16: 26 13 CE 1B                                      &...
+2026-12-07 13:50:51 16[ENC] added payload of type SECURITY_ASSOCIATION to message
+2026-12-07 13:50:51 16[ENC] added payload of type KEY_EXCHANGE to message
+2026-12-07 13:50:51 16[ENC] added payload of type NONCE to message
+2026-12-07 13:50:51 16[ENC] added payload of type NOTIFY to message
+2026-12-07 13:50:51 16[ENC] added payload of type NOTIFY to message
+2026-12-07 13:50:51 16[CFG] sending supported signature hash algorithms: sha256 sha384 sha512 identity
+2026-12-07 13:50:51 16[ENC] added payload of type NOTIFY to message
+2026-12-07 13:50:51 16[IKE] natd_chunk => 22 bytes @ 0x7fc58801f310
+2026-12-07 13:50:51 16[IKE]    0: 29 30 E2 97 EE 76 C8 50 29 8D 74 96 B0 52 B5 A6  )0...v.P).t..R..
+2026-12-07 13:50:51 16[IKE]   16: C6 33 64 01 01 F4                                .3d...
+2026-12-07 13:50:51 16[IKE] natd_hash => 20 bytes @ 0x7fc58801f3d0
+2026-12-07 13:50:51 16[IKE]    0: FD 08 AD C1 7D 86 AC CC B1 A3 27 B7 4A E6 99 55  ....}.....'.J..U
+2026-12-07 13:50:51 16[IKE]   16: 68 18 24 BD                                      h.$.
+2026-12-07 13:50:51 16[ENC] added payload of type NOTIFY to message
+2026-12-07 13:50:51 16[IKE] natd_chunk => 22 bytes @ 0x7fc58801f3b0
+2026-12-07 13:50:51 16[IKE]    0: 29 30 E2 97 EE 76 C8 50 29 8D 74 96 B0 52 B5 A6  )0...v.P).t..R..
+2026-12-07 13:50:51 16[IKE]   16: C6 33 64 0A 01 F4                                .3d...
+2026-12-07 13:50:51 16[IKE] natd_hash => 20 bytes @ 0x7fc58801f390
+2026-12-07 13:50:51 16[IKE]    0: 41 55 01 58 E9 D0 59 76 D8 BE 00 75 2A EB 39 A4  AU.X..Yv...u*.9.
+2026-12-07 13:50:51 16[IKE]   16: E1 91 6F A0                                      ..o.
+2026-12-07 13:50:51 16[ENC] added payload of type NOTIFY to message
+2026-12-07 13:50:51 16[IKE] sending cert request for "CN=vendor-root"
+2026-12-07 13:50:51 16[IKE] sending cert request for "CN=operator-root"
+2026-12-07 13:50:51 16[ENC] added payload of type CERTREQ to message
+2026-12-07 13:50:51 16[ENC] added payload of type NOTIFY to message
+2026-12-07 13:50:51 16[ENC] order payloads in message
+2026-12-07 13:50:51 16[ENC] added payload of type SECURITY_ASSOCIATION to message
+2026-12-07 13:50:51 16[ENC] added payload of type KEY_EXCHANGE to message
+2026-12-07 13:50:51 16[ENC] added payload of type NONCE to message
+2026-12-07 13:50:51 16[ENC] added payload of type NOTIFY to message
+2026-12-07 13:50:51 16[ENC] added payload of type NOTIFY to message
+2026-12-07 13:50:51 16[ENC] added payload of type CERTREQ to message
+2026-12-07 13:50:51 16[ENC] added payload of type NOTIFY to message
+2026-12-07 13:50:51 16[ENC] added payload of type NOTIFY to message
+2026-12-07 13:50:51 16[ENC] added payload of type NOTIFY to message
+2026-12-07 13:50:51 16[ENC] added payload of type NOTIFY to message
+2026-12-07 13:50:51 16[ENC] generating IKE_SA_INIT response 0 [ SA KE No N(NATD_S_IP) N(NATD_D_IP) CERTREQ N(FRAG_SUP) N(HASH_ALG) N(CHDLESS_SUP) N(MULT_AUTH) ]
+2026-12-07 13:50:51 16[ENC] not encrypting payloads
+2026-12-07 13:50:51 16[ENC] generating payload of type HEADER
+2026-12-07 13:50:51 16[ENC]   generating rule 0 IKE_SPI
+2026-12-07 13:50:51 16[ENC]   generating rule 1 IKE_SPI
+2026-12-07 13:50:51 16[ENC]   generating rule 2 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 3 U_INT_4
+2026-12-07 13:50:51 16[ENC]   generating rule 4 U_INT_4
+2026-12-07 13:50:51 16[ENC]   generating rule 5 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 6 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 7 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 8 FLAG
+2026-12-07 13:50:51 16[ENC]   generating rule 9 FLAG
+2026-12-07 13:50:51 16[ENC]   generating rule 10 FLAG
+2026-12-07 13:50:51 16[ENC]   generating rule 11 FLAG
+2026-12-07 13:50:51 16[ENC]   generating rule 12 FLAG
+2026-12-07 13:50:51 16[ENC]   generating rule 13 FLAG
+2026-12-07 13:50:51 16[ENC]   generating rule 14 U_INT_32
+2026-12-07 13:50:51 16[ENC]   generating rule 15 HEADER_LENGTH
+2026-12-07 13:50:51 16[ENC] generating HEADER payload finished
+2026-12-07 13:50:51 16[ENC] generating payload of type SECURITY_ASSOCIATION
+2026-12-07 13:50:51 16[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 1 FLAG
+2026-12-07 13:50:51 16[ENC]   generating rule 2 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 3 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 4 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 5 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 6 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 7 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 8 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   generating rule 10 LIST of PROPOSAL_SUBSTRUCTURE
+2026-12-07 13:50:51 16[ENC] generating payload of type PROPOSAL_SUBSTRUCTURE
+2026-12-07 13:50:51 16[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 1 RESERVED_BYTE
+2026-12-07 13:50:51 16[ENC]   generating rule 2 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   generating rule 3 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 4 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 5 SPI_SIZE
+2026-12-07 13:50:51 16[ENC]   generating rule 6 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 7 SPI
+2026-12-07 13:50:51 16[ENC]   generating rule 8 LIST of TRANSFORM_SUBSTRUCTURE
+2026-12-07 13:50:51 16[ENC] generating payload of type TRANSFORM_SUBSTRUCTURE
+2026-12-07 13:50:51 16[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 1 RESERVED_BYTE
+2026-12-07 13:50:51 16[ENC]   generating rule 2 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   generating rule 3 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 4 RESERVED_BYTE
+2026-12-07 13:50:51 16[ENC]   generating rule 5 U_INT_16
+2026-12-07 13:50:51 16[ENC]   generating rule 6 LIST of TRANSFORM_ATTRIBUTE
+2026-12-07 13:50:51 16[ENC] generating payload of type TRANSFORM_ATTRIBUTE
+2026-12-07 13:50:51 16[ENC]   generating rule 0 ATTRIBUTE_FORMAT
+2026-12-07 13:50:51 16[ENC]   generating rule 1 ATTRIBUTE_TYPE
+2026-12-07 13:50:51 16[ENC]   generating rule 2 ATTRIBUTE_LENGTH_OR_VALUE
+2026-12-07 13:50:51 16[ENC]   generating rule 3 ATTRIBUTE_VALUE
+2026-12-07 13:50:51 16[ENC] generating TRANSFORM_ATTRIBUTE payload finished
+2026-12-07 13:50:51 16[ENC] generating TRANSFORM_SUBSTRUCTURE payload finished
+2026-12-07 13:50:51 16[ENC] generating payload of type TRANSFORM_SUBSTRUCTURE
+2026-12-07 13:50:51 16[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 1 RESERVED_BYTE
+2026-12-07 13:50:51 16[ENC]   generating rule 2 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   generating rule 3 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 4 RESERVED_BYTE
+2026-12-07 13:50:51 16[ENC]   generating rule 5 U_INT_16
+2026-12-07 13:50:51 16[ENC]   generating rule 6 LIST of TRANSFORM_ATTRIBUTE
+2026-12-07 13:50:51 16[ENC] generating TRANSFORM_SUBSTRUCTURE payload finished
+2026-12-07 13:50:51 16[ENC] generating payload of type TRANSFORM_SUBSTRUCTURE
+2026-12-07 13:50:51 16[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 1 RESERVED_BYTE
+2026-12-07 13:50:51 16[ENC]   generating rule 2 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   generating rule 3 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 4 RESERVED_BYTE
+2026-12-07 13:50:51 16[ENC]   generating rule 5 U_INT_16
+2026-12-07 13:50:51 16[ENC]   generating rule 6 LIST of TRANSFORM_ATTRIBUTE
+2026-12-07 13:50:51 16[ENC] generating TRANSFORM_SUBSTRUCTURE payload finished
+2026-12-07 13:50:51 16[ENC] generating PROPOSAL_SUBSTRUCTURE payload finished
+2026-12-07 13:50:51 16[ENC] generating SECURITY_ASSOCIATION payload finished
+2026-12-07 13:50:51 16[ENC] generating payload of type KEY_EXCHANGE
+2026-12-07 13:50:51 16[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 1 FLAG
+2026-12-07 13:50:51 16[ENC]   generating rule 2 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 3 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 4 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 5 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 6 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 7 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 8 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   generating rule 10 U_INT_16
+2026-12-07 13:50:51 16[ENC]   generating rule 11 RESERVED_BYTE
+2026-12-07 13:50:51 16[ENC]   generating rule 12 RESERVED_BYTE
+2026-12-07 13:50:51 16[ENC]   generating rule 13 CHUNK_DATA
+2026-12-07 13:50:51 16[ENC] generating KEY_EXCHANGE payload finished
+2026-12-07 13:50:51 16[ENC] generating payload of type NONCE
+2026-12-07 13:50:51 16[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 1 FLAG
+2026-12-07 13:50:51 16[ENC]   generating rule 2 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 3 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 4 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 5 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 6 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 7 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 8 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   generating rule 10 CHUNK_DATA
+2026-12-07 13:50:51 16[ENC] generating NONCE payload finished
+2026-12-07 13:50:51 16[ENC] generating payload of type NOTIFY
+2026-12-07 13:50:51 16[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 1 FLAG
+2026-12-07 13:50:51 16[ENC]   generating rule 2 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 3 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 4 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 5 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 6 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 7 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 8 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   generating rule 10 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 11 SPI_SIZE
+2026-12-07 13:50:51 16[ENC]   generating rule 12 U_INT_16
+2026-12-07 13:50:51 16[ENC]   generating rule 13 SPI
+2026-12-07 13:50:51 16[ENC]   generating rule 14 CHUNK_DATA
+2026-12-07 13:50:51 16[ENC] generating NOTIFY payload finished
+2026-12-07 13:50:51 16[ENC] generating payload of type NOTIFY
+2026-12-07 13:50:51 16[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 1 FLAG
+2026-12-07 13:50:51 16[ENC]   generating rule 2 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 3 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 4 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 5 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 6 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 7 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 8 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   generating rule 10 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 11 SPI_SIZE
+2026-12-07 13:50:51 16[ENC]   generating rule 12 U_INT_16
+2026-12-07 13:50:51 16[ENC]   generating rule 13 SPI
+2026-12-07 13:50:51 16[ENC]   generating rule 14 CHUNK_DATA
+2026-12-07 13:50:51 16[ENC] generating NOTIFY payload finished
+2026-12-07 13:50:51 16[ENC] generating payload of type CERTREQ
+2026-12-07 13:50:51 16[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 1 FLAG
+2026-12-07 13:50:51 16[ENC]   generating rule 2 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 3 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 4 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 5 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 6 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 7 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 8 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   generating rule 10 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 11 CHUNK_DATA
+2026-12-07 13:50:51 16[ENC] generating CERTREQ payload finished
+2026-12-07 13:50:51 16[ENC] generating payload of type NOTIFY
+2026-12-07 13:50:51 16[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 1 FLAG
+2026-12-07 13:50:51 16[ENC]   generating rule 2 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 3 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 4 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 5 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 6 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 7 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 8 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   generating rule 10 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 11 SPI_SIZE
+2026-12-07 13:50:51 16[ENC]   generating rule 12 U_INT_16
+2026-12-07 13:50:51 16[ENC]   generating rule 13 SPI
+2026-12-07 13:50:51 16[ENC]   generating rule 14 CHUNK_DATA
+2026-12-07 13:50:51 16[ENC] generating NOTIFY payload finished
+2026-12-07 13:50:51 16[ENC] generating payload of type NOTIFY
+2026-12-07 13:50:51 16[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 1 FLAG
+2026-12-07 13:50:51 16[ENC]   generating rule 2 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 3 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 4 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 5 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 6 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 7 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 8 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   generating rule 10 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 11 SPI_SIZE
+2026-12-07 13:50:51 16[ENC]   generating rule 12 U_INT_16
+2026-12-07 13:50:51 16[ENC]   generating rule 13 SPI
+2026-12-07 13:50:51 16[ENC]   generating rule 14 CHUNK_DATA
+2026-12-07 13:50:51 16[ENC] generating NOTIFY payload finished
+2026-12-07 13:50:51 16[ENC] generating payload of type NOTIFY
+2026-12-07 13:50:51 16[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 1 FLAG
+2026-12-07 13:50:51 16[ENC]   generating rule 2 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 3 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 4 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 5 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 6 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 7 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 8 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   generating rule 10 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 11 SPI_SIZE
+2026-12-07 13:50:51 16[ENC]   generating rule 12 U_INT_16
+2026-12-07 13:50:51 16[ENC]   generating rule 13 SPI
+2026-12-07 13:50:51 16[ENC]   generating rule 14 CHUNK_DATA
+2026-12-07 13:50:51 16[ENC] generating NOTIFY payload finished
+2026-12-07 13:50:51 16[ENC] generating payload of type NOTIFY
+2026-12-07 13:50:51 16[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 1 FLAG
+2026-12-07 13:50:51 16[ENC]   generating rule 2 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 3 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 4 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 5 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 6 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 7 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 8 RESERVED_BIT
+2026-12-07 13:50:51 16[ENC]   generating rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 16[ENC]   generating rule 10 U_INT_8
+2026-12-07 13:50:51 16[ENC]   generating rule 11 SPI_SIZE
+2026-12-07 13:50:51 16[ENC]   generating rule 12 U_INT_16
+2026-12-07 13:50:51 16[ENC]   generating rule 13 SPI
+2026-12-07 13:50:51 16[ENC]   generating rule 14 CHUNK_DATA
+2026-12-07 13:50:51 16[ENC] generating NOTIFY payload finished
+2026-12-07 13:50:51 16[NET] sending packet: from 198.51.100.1[500] to 198.51.100.10[500] (317 bytes)
+2026-12-07 13:50:51 03[ENC] parsing header of message
+2026-12-07 13:50:51 03[ENC] parsing HEADER payload, 1248 bytes left
+2026-12-07 13:50:51 03[ENC]   parsing rule 0 IKE_SPI
+2026-12-07 13:50:51 03[ENC]   parsing rule 1 IKE_SPI
+2026-12-07 13:50:51 03[ENC]   parsing rule 2 U_INT_8
+2026-12-07 13:50:51 03[ENC]   parsing rule 3 U_INT_4
+2026-12-07 13:50:51 03[ENC]   parsing rule 4 U_INT_4
+2026-12-07 13:50:51 03[ENC]   parsing rule 5 U_INT_8
+2026-12-07 13:50:51 03[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 03[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 03[ENC]   parsing rule 8 FLAG
+2026-12-07 13:50:51 03[ENC]   parsing rule 9 FLAG
+2026-12-07 13:50:51 03[ENC]   parsing rule 10 FLAG
+2026-12-07 13:50:51 03[ENC]   parsing rule 11 FLAG
+2026-12-07 13:50:51 03[ENC]   parsing rule 12 FLAG
+2026-12-07 13:50:51 03[ENC]   parsing rule 13 FLAG
+2026-12-07 13:50:51 03[ENC]   parsing rule 14 U_INT_32
+2026-12-07 13:50:51 03[ENC]   parsing rule 15 HEADER_LENGTH
+2026-12-07 13:50:51 03[ENC] parsing HEADER payload finished
+2026-12-07 13:50:51 03[ENC] parsed a IKE_AUTH request header
+2026-12-07 13:50:51 07[NET] received packet: from 198.51.100.10[4500] to 198.51.100.1[4500] (1248 bytes)
+2026-12-07 13:50:51 03[ENC] parsing header of message
+2026-12-07 13:50:51 03[ENC] parsing HEADER payload, 982 bytes left
+2026-12-07 13:50:51 03[ENC]   parsing rule 0 IKE_SPI
+2026-12-07 13:50:51 03[ENC]   parsing rule 1 IKE_SPI
+2026-12-07 13:50:51 03[ENC]   parsing rule 2 U_INT_8
+2026-12-07 13:50:51 03[ENC]   parsing rule 3 U_INT_4
+2026-12-07 13:50:51 03[ENC]   parsing rule 4 U_INT_4
+2026-12-07 13:50:51 03[ENC]   parsing rule 5 U_INT_8
+2026-12-07 13:50:51 03[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 03[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 03[ENC]   parsing rule 8 FLAG
+2026-12-07 13:50:51 03[ENC]   parsing rule 9 FLAG
+2026-12-07 13:50:51 03[ENC]   parsing rule 10 FLAG
+2026-12-07 13:50:51 03[ENC]   parsing rule 11 FLAG
+2026-12-07 13:50:51 03[ENC]   parsing rule 12 FLAG
+2026-12-07 13:50:51 03[ENC]   parsing rule 13 FLAG
+2026-12-07 13:50:51 03[ENC]   parsing rule 14 U_INT_32
+2026-12-07 13:50:51 03[ENC]   parsing rule 15 HEADER_LENGTH
+2026-12-07 13:50:51 03[ENC] parsing HEADER payload finished
+2026-12-07 13:50:51 03[ENC] parsed a IKE_AUTH request header
+2026-12-07 13:50:51 07[IKE] key exchange secret => 32 bytes @ 0x7fc5b4000be0
+2026-12-07 13:50:51 07[IKE]    0: C2 2C A4 41 0A B2 1C CD 2E 63 50 1A C9 D0 24 9D  .,.A.....cP...$.
+2026-12-07 13:50:51 07[IKE]   16: 2D 11 7A 26 B2 85 62 14 F9 3A C6 1A 2C DC 25 D5  -.z&..b..:..,.%.
+2026-12-07 13:50:51 07[IKE] additional key exchange secret => 0 bytes @ (nil)
+2026-12-07 13:50:51 07[IKE] nonces => 64 bytes @ 0x7fc5b4005170
+2026-12-07 13:50:51 07[IKE]    0: 4A F0 B2 BE BD CB E2 5D 20 83 62 9F B8 8F A1 AD  J......] .b.....
+2026-12-07 13:50:51 07[IKE]   16: EA DF B6 14 51 E4 F5 08 C6 DC 42 85 4B D5 94 F9  ....Q.....B.K...
+2026-12-07 13:50:51 07[IKE]   32: 1F 8B 02 73 0A 3F CF B6 C5 1E 12 4F 1A AD 3F 36  ...s.?.....O..?6
+2026-12-07 13:50:51 07[IKE]   48: 92 79 E6 9A 50 1D 10 92 AD DC 04 B9 D5 21 66 AA  .y..P........!f.
+2026-12-07 13:50:51 07[IKE] SKEYSEED => 32 bytes @ 0x7fc5b4005580
+2026-12-07 13:50:51 07[IKE]    0: ED BF C9 3D 77 A8 91 AA 10 5D 3C 06 30 1E 45 00  ...=w....]<.0.E.
+2026-12-07 13:50:51 07[IKE]   16: B9 C1 0E 92 6F A9 95 E7 6E 77 72 9E 43 E9 DD 01  ....o...nwr.C...
+2026-12-07 13:50:51 07[IKE] Sk_d secret => 32 bytes @ 0x7fc5b4005580
+2026-12-07 13:50:51 07[IKE]    0: D6 C4 80 78 D1 10 06 C1 6F 84 B9 63 8A EC 55 65  ...x....o..c..Ue
+2026-12-07 13:50:51 07[IKE]   16: F1 0C FE 7C 63 90 5D 02 F1 65 4D B8 04 E1 C7 56  ...|c.]..eM....V
+2026-12-07 13:50:51 07[IKE] Sk_ei secret => 20 bytes @ 0x7fc5b40052f0
+2026-12-07 13:50:51 07[IKE]    0: 55 1B 63 96 25 D3 50 C8 6A 51 AF B7 5F 56 45 8F  U.c.%.P.jQ.._VE.
+2026-12-07 13:50:51 07[IKE]   16: 6C 89 F1 5D                                      l..]
+2026-12-07 13:50:51 07[IKE] Sk_er secret => 20 bytes @ 0x7fc5b4005304
+2026-12-07 13:50:51 07[IKE]    0: FE 4C 5F 51 F4 36 B5 A5 BD D7 74 3F 17 EE 7E 51  .L_Q.6....t?..~Q
+2026-12-07 13:50:51 07[IKE]   16: 19 82 7D 42                                      ..}B
+2026-12-07 13:50:51 07[IKE] Sk_pi secret => 32 bytes @ 0x7fc5b4005550
+2026-12-07 13:50:51 07[IKE]    0: 1C C4 AB C8 17 D6 35 31 3C 70 86 12 ED 34 7D 83  ......51<p...4}.
+2026-12-07 13:50:51 07[IKE]   16: E3 6F 1E 88 18 54 9B ED 77 CC 67 F7 74 BC 12 3B  .o...T..w.g.t..;
+2026-12-07 13:50:51 07[IKE] Sk_pr secret => 32 bytes @ 0x7fc5b4000be0
+2026-12-07 13:50:51 07[IKE]    0: AE 8D 85 48 45 7F 91 C3 64 0A 26 53 D6 49 72 E3  ...HE...d.&S.Ir.
+2026-12-07 13:50:51 07[IKE]   16: 09 A6 C2 3F 4D 7A D6 54 01 D8 9C 78 55 ED C0 5F  ...?Mz.T...xU.._
+2026-12-07 13:50:51 07[ENC] parsing body of message, first payload is ENCRYPTED_FRAGMENT
+2026-12-07 13:50:51 07[ENC] starting parsing a ENCRYPTED_FRAGMENT payload
+2026-12-07 13:50:51 07[ENC] parsing ENCRYPTED_FRAGMENT payload, 1220 bytes left
+2026-12-07 13:50:51 07[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 07[ENC]   parsing rule 1 U_INT_8
+2026-12-07 13:50:51 07[ENC]   parsing rule 2 PAYLOAD_LENGTH
+2026-12-07 13:50:51 07[ENC]   parsing rule 3 U_INT_16
+2026-12-07 13:50:51 07[ENC]   parsing rule 4 U_INT_16
+2026-12-07 13:50:51 07[ENC]   parsing rule 5 CHUNK_DATA
+2026-12-07 13:50:51 07[ENC] parsing ENCRYPTED_FRAGMENT payload finished
+2026-12-07 13:50:51 07[ENC] verifying payload of type ENCRYPTED_FRAGMENT
+2026-12-07 13:50:51 07[ENC] ENCRYPTED_FRAGMENT payload verified, adding to payload list
+2026-12-07 13:50:51 07[ENC] ENCRYPTED_FRAGMENT payload found, stop parsing
+2026-12-07 13:50:51 07[ENC] process payload of type ENCRYPTED_FRAGMENT
+2026-12-07 13:50:51 07[ENC] found an encrypted fragment payload
+2026-12-07 13:50:51 07[ENC] verifying message structure
+2026-12-07 13:50:51 07[ENC] found payload of type ENCRYPTED_FRAGMENT
+2026-12-07 13:50:51 07[ENC] parsed IKE_AUTH request 1 [ EF(1/2) ]
+2026-12-07 13:50:51 07[IKE] local endpoint changed from 198.51.100.1[500] to 198.51.100.1[4500]
+2026-12-07 13:50:51 07[IKE] remote endpoint changed from 198.51.100.10[500] to 198.51.100.10[4500]
+2026-12-07 13:50:51 07[ENC] received fragment #1 of 2, waiting for complete IKE message
+2026-12-07 13:50:51 15[NET] received packet: from 198.51.100.10[4500] to 198.51.100.1[4500] (982 bytes)
+2026-12-07 13:50:51 15[ENC] parsing body of message, first payload is ENCRYPTED_FRAGMENT
+2026-12-07 13:50:51 15[ENC] starting parsing a ENCRYPTED_FRAGMENT payload
+2026-12-07 13:50:51 15[ENC] parsing ENCRYPTED_FRAGMENT payload, 954 bytes left
+2026-12-07 13:50:51 15[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 1 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 2 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   parsing rule 3 U_INT_16
+2026-12-07 13:50:51 15[ENC]   parsing rule 4 U_INT_16
+2026-12-07 13:50:51 15[ENC]   parsing rule 5 CHUNK_DATA
+2026-12-07 13:50:51 15[ENC] parsing ENCRYPTED_FRAGMENT payload finished
+2026-12-07 13:50:51 15[ENC] verifying payload of type ENCRYPTED_FRAGMENT
+2026-12-07 13:50:51 15[ENC] ENCRYPTED_FRAGMENT payload verified, adding to payload list
+2026-12-07 13:50:51 15[ENC] ENCRYPTED_FRAGMENT payload found, stop parsing
+2026-12-07 13:50:51 15[ENC] process payload of type ENCRYPTED_FRAGMENT
+2026-12-07 13:50:51 15[ENC] found an encrypted fragment payload
+2026-12-07 13:50:51 15[ENC] verifying message structure
+2026-12-07 13:50:51 15[ENC] found payload of type ENCRYPTED_FRAGMENT
+2026-12-07 13:50:51 15[ENC] parsed IKE_AUTH request 1 [ EF(2/2) ]
+2026-12-07 13:50:51 15[ENC] received fragment #2 of 2, reassembled fragmented IKE message (2165 bytes)
+2026-12-07 13:50:51 15[ENC] parsing body of message, first payload is ENCRYPTED
+2026-12-07 13:50:51 15[ENC] process payload of type ENCRYPTED
+2026-12-07 13:50:51 15[ENC] found an encrypted payload
+2026-12-07 13:50:51 15[ENC] parsing ID_INITIATOR payload, 2108 bytes left
+2026-12-07 13:50:51 15[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 1 FLAG
+2026-12-07 13:50:51 15[ENC]   parsing rule 2 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 3 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 4 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 5 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 8 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   parsing rule 10 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 11 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   parsing rule 12 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   parsing rule 13 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   parsing rule 14 CHUNK_DATA
+2026-12-07 13:50:51 15[ENC] parsing ID_INITIATOR payload finished
+2026-12-07 13:50:51 15[ENC] parsing CERTIFICATE payload, 2079 bytes left
+2026-12-07 13:50:51 15[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 1 FLAG
+2026-12-07 13:50:51 15[ENC]   parsing rule 2 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 3 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 4 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 5 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 8 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   parsing rule 10 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 11 CHUNK_DATA
+2026-12-07 13:50:51 15[ENC] parsing CERTIFICATE payload finished
+2026-12-07 13:50:51 15[ENC] parsing CERTIFICATE payload, 1280 bytes left
+2026-12-07 13:50:51 15[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 1 FLAG
+2026-12-07 13:50:51 15[ENC]   parsing rule 2 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 3 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 4 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 5 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 8 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   parsing rule 10 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 11 CHUNK_DATA
+2026-12-07 13:50:51 15[ENC] parsing CERTIFICATE payload finished
+2026-12-07 13:50:51 15[ENC] parsing NOTIFY payload, 479 bytes left
+2026-12-07 13:50:51 15[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 1 FLAG
+2026-12-07 13:50:51 15[ENC]   parsing rule 2 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 3 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 4 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 5 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 8 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   parsing rule 10 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 11 SPI_SIZE
+2026-12-07 13:50:51 15[ENC]   parsing rule 12 U_INT_16
+2026-12-07 13:50:51 15[ENC]   parsing rule 13 SPI
+2026-12-07 13:50:51 15[ENC]   parsing rule 14 CHUNK_DATA
+2026-12-07 13:50:51 15[ENC] parsing NOTIFY payload finished
+2026-12-07 13:50:51 15[ENC] parsing CERTREQ payload, 471 bytes left
+2026-12-07 13:50:51 15[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 1 FLAG
+2026-12-07 13:50:51 15[ENC]   parsing rule 2 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 3 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 4 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 5 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 8 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   parsing rule 10 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 11 CHUNK_DATA
+2026-12-07 13:50:51 15[ENC] parsing CERTREQ payload finished
+2026-12-07 13:50:51 15[ENC] parsing ID_RESPONDER payload, 446 bytes left
+2026-12-07 13:50:51 15[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 1 FLAG
+2026-12-07 13:50:51 15[ENC]   parsing rule 2 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 3 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 4 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 5 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 8 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   parsing rule 10 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 11 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   parsing rule 12 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   parsing rule 13 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   parsing rule 14 CHUNK_DATA
+2026-12-07 13:50:51 15[ENC] parsing ID_RESPONDER payload finished
+2026-12-07 13:50:51 15[ENC] parsing AUTH payload, 420 bytes left
+2026-12-07 13:50:51 15[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 1 FLAG
+2026-12-07 13:50:51 15[ENC]   parsing rule 2 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 3 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 4 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 5 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 8 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   parsing rule 10 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 11 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   parsing rule 12 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   parsing rule 13 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   parsing rule 14 CHUNK_DATA
+2026-12-07 13:50:51 15[ENC] parsing AUTH payload finished
+2026-12-07 13:50:51 15[ENC] parsing CONFIGURATION payload, 140 bytes left
+2026-12-07 13:50:51 15[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 1 FLAG
+2026-12-07 13:50:51 15[ENC]   parsing rule 2 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 3 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 4 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 5 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 8 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   parsing rule 10 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 11 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   parsing rule 12 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   parsing rule 13 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   parsing rule 14 LIST of CONFIGURATION_ATTRIBUTE
+2026-12-07 13:50:51 15[ENC]   8 bytes left, parsing recursively CONFIGURATION_ATTRIBUTE
+2026-12-07 13:50:51 15[ENC] parsing CONFIGURATION_ATTRIBUTE payload, 132 bytes left
+2026-12-07 13:50:51 15[ENC]   parsing rule 0 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 1 ATTRIBUTE_TYPE
+2026-12-07 13:50:51 15[ENC]   parsing rule 2 ATTRIBUTE_LENGTH
+2026-12-07 13:50:51 15[ENC]   parsing rule 3 ATTRIBUTE_VALUE
+2026-12-07 13:50:51 15[ENC] parsing CONFIGURATION_ATTRIBUTE payload finished
+2026-12-07 13:50:51 15[ENC]   4 bytes left, parsing recursively CONFIGURATION_ATTRIBUTE
+2026-12-07 13:50:51 15[ENC] parsing CONFIGURATION_ATTRIBUTE payload, 128 bytes left
+2026-12-07 13:50:51 15[ENC]   parsing rule 0 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 1 ATTRIBUTE_TYPE
+2026-12-07 13:50:51 15[ENC]   parsing rule 2 ATTRIBUTE_LENGTH
+2026-12-07 13:50:51 15[ENC]   parsing rule 3 ATTRIBUTE_VALUE
+2026-12-07 13:50:51 15[ENC] parsing CONFIGURATION_ATTRIBUTE payload finished
+2026-12-07 13:50:51 15[ENC] parsing CONFIGURATION payload finished
+2026-12-07 13:50:51 15[ENC] parsing SECURITY_ASSOCIATION payload, 124 bytes left
+2026-12-07 13:50:51 15[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 1 FLAG
+2026-12-07 13:50:51 15[ENC]   parsing rule 2 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 3 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 4 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 5 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 8 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   parsing rule 10 LIST of PROPOSAL_SUBSTRUCTURE
+2026-12-07 13:50:51 15[ENC]   32 bytes left, parsing recursively PROPOSAL_SUBSTRUCTURE
+2026-12-07 13:50:51 15[ENC] parsing PROPOSAL_SUBSTRUCTURE payload, 120 bytes left
+2026-12-07 13:50:51 15[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 1 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   parsing rule 2 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   parsing rule 3 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 4 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 5 SPI_SIZE
+2026-12-07 13:50:51 15[ENC]   parsing rule 6 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 7 SPI
+2026-12-07 13:50:51 15[ENC]   parsing rule 8 LIST of TRANSFORM_SUBSTRUCTURE
+2026-12-07 13:50:51 15[ENC]   20 bytes left, parsing recursively TRANSFORM_SUBSTRUCTURE
+2026-12-07 13:50:51 15[ENC] parsing TRANSFORM_SUBSTRUCTURE payload, 108 bytes left
+2026-12-07 13:50:51 15[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 1 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   parsing rule 2 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   parsing rule 3 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 4 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   parsing rule 5 U_INT_16
+2026-12-07 13:50:51 15[ENC]   parsing rule 6 LIST of TRANSFORM_ATTRIBUTE
+2026-12-07 13:50:51 15[ENC]   4 bytes left, parsing recursively TRANSFORM_ATTRIBUTE
+2026-12-07 13:50:51 15[ENC] parsing TRANSFORM_ATTRIBUTE payload, 100 bytes left
+2026-12-07 13:50:51 15[ENC]   parsing rule 0 ATTRIBUTE_FORMAT
+2026-12-07 13:50:51 15[ENC]   parsing rule 1 ATTRIBUTE_TYPE
+2026-12-07 13:50:51 15[ENC]   parsing rule 2 ATTRIBUTE_LENGTH_OR_VALUE
+2026-12-07 13:50:51 15[ENC]   parsing rule 3 ATTRIBUTE_VALUE
+2026-12-07 13:50:51 15[ENC] parsing TRANSFORM_ATTRIBUTE payload finished
+2026-12-07 13:50:51 15[ENC] parsing TRANSFORM_SUBSTRUCTURE payload finished
+2026-12-07 13:50:51 15[ENC]   8 bytes left, parsing recursively TRANSFORM_SUBSTRUCTURE
+2026-12-07 13:50:51 15[ENC] parsing TRANSFORM_SUBSTRUCTURE payload, 96 bytes left
+2026-12-07 13:50:51 15[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 1 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   parsing rule 2 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   parsing rule 3 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 4 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   parsing rule 5 U_INT_16
+2026-12-07 13:50:51 15[ENC]   parsing rule 6 LIST of TRANSFORM_ATTRIBUTE
+2026-12-07 13:50:51 15[ENC] parsing TRANSFORM_SUBSTRUCTURE payload finished
+2026-12-07 13:50:51 15[ENC] parsing PROPOSAL_SUBSTRUCTURE payload finished
+2026-12-07 13:50:51 15[ENC] parsing SECURITY_ASSOCIATION payload finished
+2026-12-07 13:50:51 15[ENC] parsing TS_INITIATOR payload, 88 bytes left
+2026-12-07 13:50:51 15[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 1 FLAG
+2026-12-07 13:50:51 15[ENC]   parsing rule 2 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 3 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 4 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 5 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 8 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   parsing rule 10 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 11 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   parsing rule 12 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   parsing rule 13 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   parsing rule 14 LIST of TRAFFIC_SELECTOR_SUBSTRUCTURE
+2026-12-07 13:50:51 15[ENC]   16 bytes left, parsing recursively TRAFFIC_SELECTOR_SUBSTRUCTURE
+2026-12-07 13:50:51 15[ENC] parsing TRAFFIC_SELECTOR_SUBSTRUCTURE payload, 80 bytes left
+2026-12-07 13:50:51 15[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 1 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 2 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   parsing rule 3 CHUNK_DATA
+2026-12-07 13:50:51 15[ENC] parsing TRAFFIC_SELECTOR_SUBSTRUCTURE payload finished
+2026-12-07 13:50:51 15[ENC] parsing TS_INITIATOR payload finished
+2026-12-07 13:50:51 15[ENC] parsing TS_RESPONDER payload, 64 bytes left
+2026-12-07 13:50:51 15[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 1 FLAG
+2026-12-07 13:50:51 15[ENC]   parsing rule 2 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 3 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 4 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 5 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 8 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   parsing rule 10 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 11 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   parsing rule 12 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   parsing rule 13 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   parsing rule 14 LIST of TRAFFIC_SELECTOR_SUBSTRUCTURE
+2026-12-07 13:50:51 15[ENC]   16 bytes left, parsing recursively TRAFFIC_SELECTOR_SUBSTRUCTURE
+2026-12-07 13:50:51 15[ENC] parsing TRAFFIC_SELECTOR_SUBSTRUCTURE payload, 56 bytes left
+2026-12-07 13:50:51 15[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 1 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 2 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   parsing rule 3 CHUNK_DATA
+2026-12-07 13:50:51 15[ENC] parsing TRAFFIC_SELECTOR_SUBSTRUCTURE payload finished
+2026-12-07 13:50:51 15[ENC] parsing TS_RESPONDER payload finished
+2026-12-07 13:50:51 15[ENC] parsing NOTIFY payload, 40 bytes left
+2026-12-07 13:50:51 15[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 1 FLAG
+2026-12-07 13:50:51 15[ENC]   parsing rule 2 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 3 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 4 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 5 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 8 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   parsing rule 10 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 11 SPI_SIZE
+2026-12-07 13:50:51 15[ENC]   parsing rule 12 U_INT_16
+2026-12-07 13:50:51 15[ENC]   parsing rule 13 SPI
+2026-12-07 13:50:51 15[ENC]   parsing rule 14 CHUNK_DATA
+2026-12-07 13:50:51 15[ENC] parsing NOTIFY payload finished
+2026-12-07 13:50:51 15[ENC] parsing NOTIFY payload, 32 bytes left
+2026-12-07 13:50:51 15[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 1 FLAG
+2026-12-07 13:50:51 15[ENC]   parsing rule 2 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 3 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 4 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 5 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 8 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   parsing rule 10 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 11 SPI_SIZE
+2026-12-07 13:50:51 15[ENC]   parsing rule 12 U_INT_16
+2026-12-07 13:50:51 15[ENC]   parsing rule 13 SPI
+2026-12-07 13:50:51 15[ENC]   parsing rule 14 CHUNK_DATA
+2026-12-07 13:50:51 15[ENC] parsing NOTIFY payload finished
+2026-12-07 13:50:51 15[ENC] parsing NOTIFY payload, 24 bytes left
+2026-12-07 13:50:51 15[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 1 FLAG
+2026-12-07 13:50:51 15[ENC]   parsing rule 2 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 3 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 4 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 5 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 8 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   parsing rule 10 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 11 SPI_SIZE
+2026-12-07 13:50:51 15[ENC]   parsing rule 12 U_INT_16
+2026-12-07 13:50:51 15[ENC]   parsing rule 13 SPI
+2026-12-07 13:50:51 15[ENC]   parsing rule 14 CHUNK_DATA
+2026-12-07 13:50:51 15[ENC] parsing NOTIFY payload finished
+2026-12-07 13:50:51 15[ENC] parsing NOTIFY payload, 16 bytes left
+2026-12-07 13:50:51 15[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 1 FLAG
+2026-12-07 13:50:51 15[ENC]   parsing rule 2 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 3 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 4 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 5 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 8 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   parsing rule 10 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 11 SPI_SIZE
+2026-12-07 13:50:51 15[ENC]   parsing rule 12 U_INT_16
+2026-12-07 13:50:51 15[ENC]   parsing rule 13 SPI
+2026-12-07 13:50:51 15[ENC]   parsing rule 14 CHUNK_DATA
+2026-12-07 13:50:51 15[ENC] parsing NOTIFY payload finished
+2026-12-07 13:50:51 15[ENC] parsing NOTIFY payload, 8 bytes left
+2026-12-07 13:50:51 15[ENC]   parsing rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 1 FLAG
+2026-12-07 13:50:51 15[ENC]   parsing rule 2 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 3 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 4 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 5 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 8 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   parsing rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   parsing rule 10 U_INT_8
+2026-12-07 13:50:51 15[ENC]   parsing rule 11 SPI_SIZE
+2026-12-07 13:50:51 15[ENC]   parsing rule 12 U_INT_16
+2026-12-07 13:50:51 15[ENC]   parsing rule 13 SPI
+2026-12-07 13:50:51 15[ENC]   parsing rule 14 CHUNK_DATA
+2026-12-07 13:50:51 15[ENC] parsing NOTIFY payload finished
+2026-12-07 13:50:51 15[ENC] parsed content of encrypted payload
+2026-12-07 13:50:51 15[ENC] insert decrypted payload of type ID_INITIATOR at end of list
+2026-12-07 13:50:51 15[ENC] insert decrypted payload of type CERTIFICATE at end of list
+2026-12-07 13:50:51 15[ENC] insert decrypted payload of type CERTIFICATE at end of list
+2026-12-07 13:50:51 15[ENC] insert decrypted payload of type NOTIFY at end of list
+2026-12-07 13:50:51 15[ENC] insert decrypted payload of type CERTREQ at end of list
+2026-12-07 13:50:51 15[ENC] insert decrypted payload of type ID_RESPONDER at end of list
+2026-12-07 13:50:51 15[ENC] insert decrypted payload of type AUTH at end of list
+2026-12-07 13:50:51 15[ENC] insert decrypted payload of type CONFIGURATION at end of list
+2026-12-07 13:50:51 15[ENC] insert decrypted payload of type SECURITY_ASSOCIATION at end of list
+2026-12-07 13:50:51 15[ENC] insert decrypted payload of type TS_INITIATOR at end of list
+2026-12-07 13:50:51 15[ENC] insert decrypted payload of type TS_RESPONDER at end of list
+2026-12-07 13:50:51 15[ENC] insert decrypted payload of type NOTIFY at end of list
+2026-12-07 13:50:51 15[ENC] insert decrypted payload of type NOTIFY at end of list
+2026-12-07 13:50:51 15[ENC] insert decrypted payload of type NOTIFY at end of list
+2026-12-07 13:50:51 15[ENC] insert decrypted payload of type NOTIFY at end of list
+2026-12-07 13:50:51 15[ENC] insert decrypted payload of type NOTIFY at end of list
+2026-12-07 13:50:51 15[ENC] verifying message structure
+2026-12-07 13:50:51 15[ENC] found payload of type NOTIFY
+2026-12-07 13:50:51 15[ENC] found payload of type NOTIFY
+2026-12-07 13:50:51 15[ENC] found payload of type NOTIFY
+2026-12-07 13:50:51 15[ENC] found payload of type NOTIFY
+2026-12-07 13:50:51 15[ENC] found payload of type NOTIFY
+2026-12-07 13:50:51 15[ENC] found payload of type NOTIFY
+2026-12-07 13:50:51 15[ENC] found payload of type AUTH
+2026-12-07 13:50:51 15[ENC] found payload of type ID_INITIATOR
+2026-12-07 13:50:51 15[ENC] found payload of type CERTIFICATE
+2026-12-07 13:50:51 15[ENC] found payload of type CERTIFICATE
+2026-12-07 13:50:51 15[ENC] found payload of type CERTREQ
+2026-12-07 13:50:51 15[ENC] found payload of type ID_RESPONDER
+2026-12-07 13:50:51 15[ENC] found payload of type SECURITY_ASSOCIATION
+2026-12-07 13:50:51 15[ENC] found payload of type TS_INITIATOR
+2026-12-07 13:50:51 15[ENC] found payload of type TS_RESPONDER
+2026-12-07 13:50:51 15[ENC] found payload of type CONFIGURATION
+2026-12-07 13:50:51 15[ENC] parsed IKE_AUTH request 1 [ IDi CERT CERT N(INIT_CONTACT) CERTREQ IDr AUTH CPRQ(ADDR DNS) SA TSi TSr N(MOBIKE_SUP) N(NO_ADD_ADDR) N(MULT_AUTH) N(EAP_ONLY) N(MSG_ID_SYN_SUP) ]
+2026-12-07 13:50:51 15[IKE] received cert request for "CN=operator-root"
+2026-12-07 13:50:51 15[IKE] received end entity cert "CN=henb-0001"
+2026-12-07 13:50:51 15[IKE] received issuer cert "CN=vendor-int"
+2026-12-07 13:50:51 15[CFG] looking for peer configs matching 198.51.100.1[segw.operator.test]...198.51.100.10[henb-0001.vendor.test]
+2026-12-07 13:50:51 15[CFG]   candidate "henb", match: 20/1/1052 (me/other/ike)
+2026-12-07 13:50:51 15[CFG] selected peer config 'henb'
+2026-12-07 13:50:51 15[IKE] IDx' => 25 bytes @ 0x7fc5ceadc650
+2026-12-07 13:50:51 15[IKE]    0: 02 00 00 00 68 65 6E 62 2D 30 30 30 31 2E 76 65  ....henb-0001.ve
+2026-12-07 13:50:51 15[IKE]   16: 6E 64 6F 72 2E 74 65 73 74                       ndor.test
+2026-12-07 13:50:51 15[IKE] SK_p => 32 bytes @ 0x7fc5b4005550
+2026-12-07 13:50:51 15[IKE]    0: 1C C4 AB C8 17 D6 35 31 3C 70 86 12 ED 34 7D 83  ......51<p...4}.
+2026-12-07 13:50:51 15[IKE]   16: E3 6F 1E 88 18 54 9B ED 77 CC 67 F7 74 BC 12 3B  .o...T..w.g.t..;
+2026-12-07 13:50:51 15[IKE] octets = message + nonce + prf(Sk_px, IDx') + IntAuth => 328 bytes @ 0x7fc590008970
+2026-12-07 13:50:51 15[IKE]    0: 29 30 E2 97 EE 76 C8 50 00 00 00 00 00 00 00 00  )0...v.P........
+2026-12-07 13:50:51 15[IKE]   16: 21 20 22 08 00 00 00 00 00 00 01 08 22 00 00 28  ! "........."..(
+2026-12-07 13:50:51 15[IKE]   32: 00 00 00 24 01 01 00 03 03 00 00 0C 01 00 00 14  ...$............
+2026-12-07 13:50:51 15[IKE]   48: 80 0E 00 80 03 00 00 08 02 00 00 05 00 00 00 08  ................
+2026-12-07 13:50:51 15[IKE]   64: 04 00 00 13 28 00 00 48 00 13 00 00 90 4F C1 22  ....(..H.....O."
+2026-12-07 13:50:51 15[IKE]   80: 8F 0E 96 C5 A2 02 16 45 E2 58 7B B7 CC C5 5F D8  .......E.X{..._.
+2026-12-07 13:50:51 15[IKE]   96: A2 63 EB 61 43 63 00 67 25 70 58 DA A9 A9 17 FF  .c.aCc.g%pX.....
+2026-12-07 13:50:51 15[IKE]  112: AE 0C 68 BF 12 4D 68 E9 61 32 9A 05 D2 E4 B1 EF  ..h..Mh.a2......
+2026-12-07 13:50:51 15[IKE]  128: 72 A7 56 2D 45 21 D5 D0 A1 ED 71 29 29 00 00 24  r.V-E!....q))..$
+2026-12-07 13:50:51 15[IKE]  144: 4A F0 B2 BE BD CB E2 5D 20 83 62 9F B8 8F A1 AD  J......] .b.....
+2026-12-07 13:50:51 15[IKE]  160: EA DF B6 14 51 E4 F5 08 C6 DC 42 85 4B D5 94 F9  ....Q.....B.K...
+2026-12-07 13:50:51 15[IKE]  176: 29 00 00 1C 00 00 40 04 E1 7D 50 A4 3F A4 17 C5  ).....@..}P.?...
+2026-12-07 13:50:51 15[IKE]  192: 47 1A 8B 89 98 D0 9A 63 F1 49 14 AA 29 00 00 1C  G......c.I..)...
+2026-12-07 13:50:51 15[IKE]  208: 00 00 40 05 DB FB 26 90 A8 7B 15 B4 EF 25 17 11  ..@...&..{...%..
+2026-12-07 13:50:51 15[IKE]  224: 52 01 2C 57 26 13 CE 1B 29 00 00 08 00 00 40 2E  R.,W&...).....@.
+2026-12-07 13:50:51 15[IKE]  240: 29 00 00 10 00 00 40 2F 00 02 00 03 00 04 00 05  ).....@/........
+2026-12-07 13:50:51 15[IKE]  256: 00 00 00 08 00 00 40 16 1F 8B 02 73 0A 3F CF B6  ......@....s.?..
+2026-12-07 13:50:51 15[IKE]  272: C5 1E 12 4F 1A AD 3F 36 92 79 E6 9A 50 1D 10 92  ...O..?6.y..P...
+2026-12-07 13:50:51 15[IKE]  288: AD DC 04 B9 D5 21 66 AA 8B 54 4A BA 67 F3 3F B4  .....!f..TJ.g.?.
+2026-12-07 13:50:51 15[IKE]  304: 0E 85 88 4B 9A ED 85 30 5B 09 11 D7 FD AD 59 17  ...K...0[.....Y.
+2026-12-07 13:50:51 15[IKE]  320: BC 03 93 2E BB 4F 16 0C                          .....O..
+2026-12-07 13:50:51 15[CFG]   using certificate "CN=henb-0001"
+2026-12-07 13:50:51 15[CFG]   certificate "CN=henb-0001" key: 2048 bit RSA
+2026-12-07 13:50:51 15[CFG]   using untrusted intermediate certificate "CN=vendor-int"
+2026-12-07 13:50:51 15[CFG]   certificate "CN=vendor-int" key: 2048 bit RSA
+2026-12-07 13:50:51 15[CFG]   using trusted ca certificate "CN=vendor-root"
+2026-12-07 13:50:51 15[CFG]   certificate "CN=vendor-root" key: 2048 bit RSA
+2026-12-07 13:50:51 15[CFG]   reached self-signed root ca with a path length of 1
+2026-12-07 13:50:51 15[CFG] checking certificate status of "CN=henb-0001"
+2026-12-07 13:50:51 15[CFG] ocsp check skipped, no ocsp found
+2026-12-07 13:50:51 15[CFG] certificate status is not available
+2026-12-07 13:50:51 15[CFG] checking certificate status of "CN=vendor-int"
+2026-12-07 13:50:51 15[CFG] ocsp check skipped, no ocsp found
+2026-12-07 13:50:51 15[CFG] certificate status is not available
+2026-12-07 13:50:51 15[IKE] authentication of 'henb-0001.vendor.test' with RSA_EMSA_PKCS1_SHA2_256 successful
+2026-12-07 13:50:51 15[IKE] processing INTERNAL_IP4_ADDRESS attribute
+2026-12-07 13:50:51 15[IKE] processing INTERNAL_IP4_DNS attribute
+2026-12-07 13:50:51 15[IKE] peer supports MOBIKE
+2026-12-07 13:50:51 15[ENC] added payload of type ID_RESPONDER to message
+2026-12-07 13:50:51 15[IKE] IDx' => 22 bytes @ 0x7fc5ceadc6c0
+2026-12-07 13:50:51 15[IKE]    0: 02 00 00 00 73 65 67 77 2E 6F 70 65 72 61 74 6F  ....segw.operato
+2026-12-07 13:50:51 15[IKE]   16: 72 2E 74 65 73 74                                r.test
+2026-12-07 13:50:51 15[IKE] SK_p => 32 bytes @ 0x7fc5b4000be0
+2026-12-07 13:50:51 15[IKE]    0: AE 8D 85 48 45 7F 91 C3 64 0A 26 53 D6 49 72 E3  ...HE...d.&S.Ir.
+2026-12-07 13:50:51 15[IKE]   16: 09 A6 C2 3F 4D 7A D6 54 01 D8 9C 78 55 ED C0 5F  ...?Mz.T...xU.._
+2026-12-07 13:50:51 15[IKE] octets = message + nonce + prf(Sk_px, IDx') + IntAuth => 381 bytes @ 0x7fc590007000
+2026-12-07 13:50:51 15[IKE]    0: 29 30 E2 97 EE 76 C8 50 29 8D 74 96 B0 52 B5 A6  )0...v.P).t..R..
+2026-12-07 13:50:51 15[IKE]   16: 21 20 22 20 00 00 00 00 00 00 01 3D 22 00 00 28  ! " .......="..(
+2026-12-07 13:50:51 15[IKE]   32: 00 00 00 24 01 01 00 03 03 00 00 0C 01 00 00 14  ...$............
+2026-12-07 13:50:51 15[IKE]   48: 80 0E 00 80 03 00 00 08 02 00 00 05 00 00 00 08  ................
+2026-12-07 13:50:51 15[IKE]   64: 04 00 00 13 28 00 00 48 00 13 00 00 44 84 C2 DF  ....(..H....D...
+2026-12-07 13:50:51 15[IKE]   80: F3 CA 37 0A D2 06 5A 0C 04 9F B7 C2 59 FB 6C 01  ..7...Z.....Y.l.
+2026-12-07 13:50:51 15[IKE]   96: 61 34 A1 AF 2D 9F AA E6 73 C1 02 1E CB F9 3C E4  a4..-...s.....<.
+2026-12-07 13:50:51 15[IKE]  112: D8 F9 E9 C2 3F ED F2 BB 8A 3C AE A5 3C 87 6E CA  ....?....<..<.n.
+2026-12-07 13:50:51 15[IKE]  128: 7C 0B 24 F3 9F B5 91 1E D7 36 5C F3 29 00 00 24  |.$......6\.)..$
+2026-12-07 13:50:51 15[IKE]  144: 1F 8B 02 73 0A 3F CF B6 C5 1E 12 4F 1A AD 3F 36  ...s.?.....O..?6
+2026-12-07 13:50:51 15[IKE]  160: 92 79 E6 9A 50 1D 10 92 AD DC 04 B9 D5 21 66 AA  .y..P........!f.
+2026-12-07 13:50:51 15[IKE]  176: 29 00 00 1C 00 00 40 04 FD 08 AD C1 7D 86 AC CC  ).....@.....}...
+2026-12-07 13:50:51 15[IKE]  192: B1 A3 27 B7 4A E6 99 55 68 18 24 BD 26 00 00 1C  ..'.J..Uh.$.&...
+2026-12-07 13:50:51 15[IKE]  208: 00 00 40 05 41 55 01 58 E9 D0 59 76 D8 BE 00 75  ..@.AU.X..Yv...u
+2026-12-07 13:50:51 15[IKE]  224: 2A EB 39 A4 E1 91 6F A0 29 00 00 2D 04 62 AD 25  *.9...o.)..-.b.%
+2026-12-07 13:50:51 15[IKE]  240: BA C5 96 28 2E 6E 7E F5 0D 59 1F 71 84 6E BF 55  ...(.n~..Y.q.n.U
+2026-12-07 13:50:51 15[IKE]  256: 20 51 B8 13 73 3D 84 E0 88 51 CE CE 0B 3F 26 8C   Q..s=...Q...?&.
+2026-12-07 13:50:51 15[IKE]  272: C4 24 BB 5F C9 29 00 00 08 00 00 40 2E 29 00 00  .$._.).....@.)..
+2026-12-07 13:50:51 15[IKE]  288: 10 00 00 40 2F 00 02 00 03 00 04 00 05 29 00 00  ...@/........)..
+2026-12-07 13:50:51 15[IKE]  304: 08 00 00 40 22 00 00 00 08 00 00 40 14 4A F0 B2  ...@"......@.J..
+2026-12-07 13:50:51 15[IKE]  320: BE BD CB E2 5D 20 83 62 9F B8 8F A1 AD EA DF B6  ....] .b........
+2026-12-07 13:50:51 15[IKE]  336: 14 51 E4 F5 08 C6 DC 42 85 4B D5 94 F9 E9 BE 0E  .Q.....B.K......
+2026-12-07 13:50:51 15[IKE]  352: B2 8E 26 36 11 12 ED 84 32 05 93 56 95 A0 71 6C  ..&6....2..V..ql
+2026-12-07 13:50:51 15[IKE]  368: AD 17 11 FE B3 B4 D6 34 49 C6 60 6A 0C           .......4I.`j.
+2026-12-07 13:50:51 15[ENC] added payload of type AUTH to message
+2026-12-07 13:50:51 15[IKE] authentication of 'segw.operator.test' (myself) with RSA_EMSA_PKCS1_SHA2_256 successful
+2026-12-07 13:50:51 15[IKE] sending end entity cert "CN=segw"
+2026-12-07 13:50:51 15[ENC] added payload of type CERTIFICATE to message
+2026-12-07 13:50:51 15[IKE] peer requested virtual IP %any
+2026-12-07 13:50:51 15[CFG] assigning new lease to 'henb-0001.vendor.test'
+2026-12-07 13:50:51 15[IKE] assigning virtual IP 10.200.0.1 to peer 'henb-0001.vendor.test'
+2026-12-07 13:50:51 15[ENC] added payload of type CONFIGURATION to message
+2026-12-07 13:50:51 15[ENC] added payload of type NOTIFY to message
+2026-12-07 13:50:51 15[ENC] added payload of type NOTIFY to message
+2026-12-07 13:50:51 15[IKE] IKE_SA henb[1] established between 198.51.100.1[segw.operator.test]...198.51.100.10[henb-0001.vendor.test]
+2026-12-07 13:50:51 15[IKE] IKE_SA henb[1] state change: CONNECTING => ESTABLISHED
+2026-12-07 13:50:51 15[IKE] scheduling rekeying in 13741s
+2026-12-07 13:50:51 15[IKE] maximum IKE_SA lifetime 15181s
+2026-12-07 13:50:51 15[CFG] looking for a child config for 172.16.0.0/24 === 0.0.0.0/0
+2026-12-07 13:50:51 15[CFG] proposing traffic selectors for us:
+2026-12-07 13:50:51 15[CFG]  172.16.0.0/24
+2026-12-07 13:50:51 15[CFG] proposing traffic selectors for other:
+2026-12-07 13:50:51 15[CFG]  10.200.0.1/32
+2026-12-07 13:50:51 15[CFG]   candidate "s1" with prio 5+1
+2026-12-07 13:50:51 15[CFG] found matching child config "s1" with prio 6
+2026-12-07 13:50:51 15[CFG] selecting proposal:
+2026-12-07 13:50:51 15[CFG]   proposal matches
+2026-12-07 13:50:51 15[CFG] received proposals: ESP:AES_GCM_16_128/NO_EXT_SEQ
+2026-12-07 13:50:51 15[CFG] configured proposals: ESP:AES_GCM_16_128/ECP_256/NO_EXT_SEQ
+2026-12-07 13:50:51 15[CFG] selected proposal: ESP:AES_GCM_16_128/NO_EXT_SEQ
+2026-12-07 13:50:51 15[CFG] selecting traffic selectors for us:
+2026-12-07 13:50:51 15[CFG]  config: 172.16.0.0/24, received: 172.16.0.0/24 => match: 172.16.0.0/24
+2026-12-07 13:50:51 15[CFG] selecting traffic selectors for other:
+2026-12-07 13:50:51 15[CFG]  config: 10.200.0.1/32, received: 0.0.0.0/0 => match: 10.200.0.1/32
+2026-12-07 13:50:51 15[ENC] added payload of type SECURITY_ASSOCIATION to message
+2026-12-07 13:50:51 15[ENC] added payload of type TS_INITIATOR to message
+2026-12-07 13:50:51 15[ENC] added payload of type TS_RESPONDER to message
+2026-12-07 13:50:51 15[IKE] CHILD_SA s1{1} established with SPIs c54f422a_i ce4f0557_o and TS 172.16.0.0/24 === 10.200.0.1/32
+2026-12-07 13:50:51 15[ENC] order payloads in message
+2026-12-07 13:50:51 15[ENC] added payload of type ID_RESPONDER to message
+2026-12-07 13:50:51 15[ENC] added payload of type CERTIFICATE to message
+2026-12-07 13:50:51 15[ENC] added payload of type AUTH to message
+2026-12-07 13:50:51 15[ENC] added payload of type CONFIGURATION to message
+2026-12-07 13:50:51 15[ENC] added payload of type SECURITY_ASSOCIATION to message
+2026-12-07 13:50:51 15[ENC] added payload of type TS_INITIATOR to message
+2026-12-07 13:50:51 15[ENC] added payload of type TS_RESPONDER to message
+2026-12-07 13:50:51 15[ENC] added payload of type NOTIFY to message
+2026-12-07 13:50:51 15[ENC] added payload of type NOTIFY to message
+2026-12-07 13:50:51 15[ENC] generating IKE_AUTH response 1 [ IDr CERT AUTH CPRP(ADDR) SA TSi TSr N(MOBIKE_SUP) N(ADD_4_ADDR) ]
+2026-12-07 13:50:51 15[ENC] insert payload ID_RESPONDER into encrypted payload
+2026-12-07 13:50:51 15[ENC] insert payload CERTIFICATE into encrypted payload
+2026-12-07 13:50:51 15[ENC] insert payload AUTH into encrypted payload
+2026-12-07 13:50:51 15[ENC] insert payload CONFIGURATION into encrypted payload
+2026-12-07 13:50:51 15[ENC] insert payload SECURITY_ASSOCIATION into encrypted payload
+2026-12-07 13:50:51 15[ENC] insert payload TS_INITIATOR into encrypted payload
+2026-12-07 13:50:51 15[ENC] insert payload TS_RESPONDER into encrypted payload
+2026-12-07 13:50:51 15[ENC] insert payload NOTIFY into encrypted payload
+2026-12-07 13:50:51 15[ENC] insert payload NOTIFY into encrypted payload
+2026-12-07 13:50:51 15[ENC] generating payload of type HEADER
+2026-12-07 13:50:51 15[ENC]   generating rule 0 IKE_SPI
+2026-12-07 13:50:51 15[ENC]   generating rule 1 IKE_SPI
+2026-12-07 13:50:51 15[ENC]   generating rule 2 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 3 U_INT_4
+2026-12-07 13:50:51 15[ENC]   generating rule 4 U_INT_4
+2026-12-07 13:50:51 15[ENC]   generating rule 5 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 8 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 9 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 10 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 11 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 12 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 13 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 14 U_INT_32
+2026-12-07 13:50:51 15[ENC]   generating rule 15 HEADER_LENGTH
+2026-12-07 13:50:51 15[ENC] generating HEADER payload finished
+2026-12-07 13:50:51 15[ENC] generating payload of type ID_RESPONDER
+2026-12-07 13:50:51 15[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 1 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 2 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 3 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 4 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 5 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 8 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   generating rule 10 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 11 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   generating rule 12 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   generating rule 13 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   generating rule 14 CHUNK_DATA
+2026-12-07 13:50:51 15[ENC] generating ID_RESPONDER payload finished
+2026-12-07 13:50:51 15[ENC] generating payload of type CERTIFICATE
+2026-12-07 13:50:51 15[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 1 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 2 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 3 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 4 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 5 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 8 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   generating rule 10 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 11 CHUNK_DATA
+2026-12-07 13:50:51 15[ENC] increasing gen buffer from 500 to 1000 byte
+2026-12-07 13:50:51 15[ENC] generating CERTIFICATE payload finished
+2026-12-07 13:50:51 15[ENC] generating payload of type AUTH
+2026-12-07 13:50:51 15[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 1 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 2 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 3 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 4 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 5 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 8 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   generating rule 10 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 11 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   generating rule 12 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   generating rule 13 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   generating rule 14 CHUNK_DATA
+2026-12-07 13:50:51 15[ENC] increasing gen buffer from 1000 to 1500 byte
+2026-12-07 13:50:51 15[ENC] generating AUTH payload finished
+2026-12-07 13:50:51 15[ENC] generating payload of type CONFIGURATION
+2026-12-07 13:50:51 15[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 1 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 2 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 3 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 4 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 5 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 8 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   generating rule 10 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 11 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   generating rule 12 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   generating rule 13 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   generating rule 14 LIST of CONFIGURATION_ATTRIBUTE
+2026-12-07 13:50:51 15[ENC] generating payload of type CONFIGURATION_ATTRIBUTE
+2026-12-07 13:50:51 15[ENC]   generating rule 0 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 1 ATTRIBUTE_TYPE
+2026-12-07 13:50:51 15[ENC]   generating rule 2 ATTRIBUTE_LENGTH
+2026-12-07 13:50:51 15[ENC]   generating rule 3 ATTRIBUTE_VALUE
+2026-12-07 13:50:51 15[ENC] attribute value has not fixed size
+2026-12-07 13:50:51 15[ENC] generating CONFIGURATION_ATTRIBUTE payload finished
+2026-12-07 13:50:51 15[ENC] generating CONFIGURATION payload finished
+2026-12-07 13:50:51 15[ENC] generating payload of type SECURITY_ASSOCIATION
+2026-12-07 13:50:51 15[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 1 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 2 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 3 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 4 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 5 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 8 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   generating rule 10 LIST of PROPOSAL_SUBSTRUCTURE
+2026-12-07 13:50:51 15[ENC] generating payload of type PROPOSAL_SUBSTRUCTURE
+2026-12-07 13:50:51 15[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 1 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   generating rule 2 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   generating rule 3 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 4 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 5 SPI_SIZE
+2026-12-07 13:50:51 15[ENC]   generating rule 6 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 7 SPI
+2026-12-07 13:50:51 15[ENC]   generating rule 8 LIST of TRANSFORM_SUBSTRUCTURE
+2026-12-07 13:50:51 15[ENC] generating payload of type TRANSFORM_SUBSTRUCTURE
+2026-12-07 13:50:51 15[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 1 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   generating rule 2 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   generating rule 3 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 4 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   generating rule 5 U_INT_16
+2026-12-07 13:50:51 15[ENC]   generating rule 6 LIST of TRANSFORM_ATTRIBUTE
+2026-12-07 13:50:51 15[ENC] generating payload of type TRANSFORM_ATTRIBUTE
+2026-12-07 13:50:51 15[ENC]   generating rule 0 ATTRIBUTE_FORMAT
+2026-12-07 13:50:51 15[ENC]   generating rule 1 ATTRIBUTE_TYPE
+2026-12-07 13:50:51 15[ENC]   generating rule 2 ATTRIBUTE_LENGTH_OR_VALUE
+2026-12-07 13:50:51 15[ENC]   generating rule 3 ATTRIBUTE_VALUE
+2026-12-07 13:50:51 15[ENC] generating TRANSFORM_ATTRIBUTE payload finished
+2026-12-07 13:50:51 15[ENC] generating TRANSFORM_SUBSTRUCTURE payload finished
+2026-12-07 13:50:51 15[ENC] generating payload of type TRANSFORM_SUBSTRUCTURE
+2026-12-07 13:50:51 15[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 1 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   generating rule 2 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   generating rule 3 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 4 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   generating rule 5 U_INT_16
+2026-12-07 13:50:51 15[ENC]   generating rule 6 LIST of TRANSFORM_ATTRIBUTE
+2026-12-07 13:50:51 15[ENC] generating TRANSFORM_SUBSTRUCTURE payload finished
+2026-12-07 13:50:51 15[ENC] generating PROPOSAL_SUBSTRUCTURE payload finished
+2026-12-07 13:50:51 15[ENC] generating SECURITY_ASSOCIATION payload finished
+2026-12-07 13:50:51 15[ENC] generating payload of type TS_INITIATOR
+2026-12-07 13:50:51 15[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 1 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 2 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 3 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 4 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 5 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 8 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   generating rule 10 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 11 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   generating rule 12 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   generating rule 13 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   generating rule 14 LIST of TRAFFIC_SELECTOR_SUBSTRUCTURE
+2026-12-07 13:50:51 15[ENC] generating payload of type TRAFFIC_SELECTOR_SUBSTRUCTURE
+2026-12-07 13:50:51 15[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 1 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 2 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   generating rule 3 CHUNK_DATA
+2026-12-07 13:50:51 15[ENC] generating TRAFFIC_SELECTOR_SUBSTRUCTURE payload finished
+2026-12-07 13:50:51 15[ENC] generating TS_INITIATOR payload finished
+2026-12-07 13:50:51 15[ENC] generating payload of type TS_RESPONDER
+2026-12-07 13:50:51 15[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 1 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 2 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 3 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 4 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 5 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 8 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   generating rule 10 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 11 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   generating rule 12 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   generating rule 13 RESERVED_BYTE
+2026-12-07 13:50:51 15[ENC]   generating rule 14 LIST of TRAFFIC_SELECTOR_SUBSTRUCTURE
+2026-12-07 13:50:51 15[ENC] generating payload of type TRAFFIC_SELECTOR_SUBSTRUCTURE
+2026-12-07 13:50:51 15[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 1 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 2 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   generating rule 3 CHUNK_DATA
+2026-12-07 13:50:51 15[ENC] generating TRAFFIC_SELECTOR_SUBSTRUCTURE payload finished
+2026-12-07 13:50:51 15[ENC] generating TS_RESPONDER payload finished
+2026-12-07 13:50:51 15[ENC] generating payload of type NOTIFY
+2026-12-07 13:50:51 15[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 1 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 2 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 3 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 4 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 5 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 8 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   generating rule 10 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 11 SPI_SIZE
+2026-12-07 13:50:51 15[ENC]   generating rule 12 U_INT_16
+2026-12-07 13:50:51 15[ENC]   generating rule 13 SPI
+2026-12-07 13:50:51 15[ENC]   generating rule 14 CHUNK_DATA
+2026-12-07 13:50:51 15[ENC] generating NOTIFY payload finished
+2026-12-07 13:50:51 15[ENC] generating payload of type NOTIFY
+2026-12-07 13:50:51 15[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 1 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 2 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 3 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 4 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 5 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 8 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 9 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   generating rule 10 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 11 SPI_SIZE
+2026-12-07 13:50:51 15[ENC]   generating rule 12 U_INT_16
+2026-12-07 13:50:51 15[ENC]   generating rule 13 SPI
+2026-12-07 13:50:51 15[ENC]   generating rule 14 CHUNK_DATA
+2026-12-07 13:50:51 15[ENC] generating NOTIFY payload finished
+2026-12-07 13:50:51 15[ENC] generated content in encrypted payload
+2026-12-07 13:50:51 15[ENC] splitting IKE message (1278 bytes) into 2 fragments
+2026-12-07 13:50:51 15[ENC] added payload of type ENCRYPTED_FRAGMENT to message
+2026-12-07 13:50:51 15[ENC] order payloads in message
+2026-12-07 13:50:51 15[ENC] added payload of type ENCRYPTED_FRAGMENT to message
+2026-12-07 13:50:51 15[ENC] generating IKE_AUTH response 1 [ EF(1/2) ]
+2026-12-07 13:50:51 15[ENC] generating payload of type HEADER
+2026-12-07 13:50:51 15[ENC]   generating rule 0 IKE_SPI
+2026-12-07 13:50:51 15[ENC]   generating rule 1 IKE_SPI
+2026-12-07 13:50:51 15[ENC]   generating rule 2 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 3 U_INT_4
+2026-12-07 13:50:51 15[ENC]   generating rule 4 U_INT_4
+2026-12-07 13:50:51 15[ENC]   generating rule 5 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 8 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 9 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 10 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 11 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 12 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 13 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 14 U_INT_32
+2026-12-07 13:50:51 15[ENC]   generating rule 15 HEADER_LENGTH
+2026-12-07 13:50:51 15[ENC] generating HEADER payload finished
+2026-12-07 13:50:51 15[ENC] generating payload of type ENCRYPTED_FRAGMENT
+2026-12-07 13:50:51 15[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 1 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 2 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   generating rule 3 U_INT_16
+2026-12-07 13:50:51 15[ENC]   generating rule 4 U_INT_16
+2026-12-07 13:50:51 15[ENC]   generating rule 5 CHUNK_DATA
+2026-12-07 13:50:51 15[ENC] increasing gen buffer from 500 to 1000 byte
+2026-12-07 13:50:51 15[ENC] increasing gen buffer from 1000 to 1500 byte
+2026-12-07 13:50:51 15[ENC] generating ENCRYPTED_FRAGMENT payload finished
+2026-12-07 13:50:51 15[ENC] added payload of type ENCRYPTED_FRAGMENT to message
+2026-12-07 13:50:51 15[ENC] order payloads in message
+2026-12-07 13:50:51 15[ENC] added payload of type ENCRYPTED_FRAGMENT to message
+2026-12-07 13:50:51 15[ENC] generating IKE_AUTH response 1 [ EF(2/2) ]
+2026-12-07 13:50:51 15[ENC] generating payload of type HEADER
+2026-12-07 13:50:51 15[ENC]   generating rule 0 IKE_SPI
+2026-12-07 13:50:51 15[ENC]   generating rule 1 IKE_SPI
+2026-12-07 13:50:51 15[ENC]   generating rule 2 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 3 U_INT_4
+2026-12-07 13:50:51 15[ENC]   generating rule 4 U_INT_4
+2026-12-07 13:50:51 15[ENC]   generating rule 5 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 6 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 7 RESERVED_BIT
+2026-12-07 13:50:51 15[ENC]   generating rule 8 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 9 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 10 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 11 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 12 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 13 FLAG
+2026-12-07 13:50:51 15[ENC]   generating rule 14 U_INT_32
+2026-12-07 13:50:51 15[ENC]   generating rule 15 HEADER_LENGTH
+2026-12-07 13:50:51 15[ENC] generating HEADER payload finished
+2026-12-07 13:50:51 15[ENC] generating payload of type ENCRYPTED_FRAGMENT
+2026-12-07 13:50:51 15[ENC]   generating rule 0 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 1 U_INT_8
+2026-12-07 13:50:51 15[ENC]   generating rule 2 PAYLOAD_LENGTH
+2026-12-07 13:50:51 15[ENC]   generating rule 3 U_INT_16
+2026-12-07 13:50:51 15[ENC]   generating rule 4 U_INT_16
+2026-12-07 13:50:51 15[ENC]   generating rule 5 CHUNK_DATA
+2026-12-07 13:50:51 15[ENC] generating ENCRYPTED_FRAGMENT payload finished
+2026-12-07 13:50:51 15[NET] sending packet: from 198.51.100.1[4500] to 198.51.100.10[4500] (1248 bytes)
+2026-12-07 13:50:51 15[NET] sending packet: from 198.51.100.1[4500] to 198.51.100.10[4500] (95 bytes)
