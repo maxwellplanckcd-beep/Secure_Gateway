@@ -72,26 +72,43 @@ func (m *Message) Encode() ([]byte, error) {
 // it for the payloads after the header; in Phase A4 it also parses the plaintext of a
 // decrypted SK payload.
 func DecodePayloads(first PayloadType, b []byte) ([]Payload, error) {
-	// TODO(A2-1): walk the chain. Keep two variables: next (the type of the payload you are
-	// about to read, starting with first) and off (where it starts in b, starting at 0).
-	// While next != PayloadNone:
-	//
-	//  1. At least genericHeaderLen bytes must be left; otherwise ErrTruncated.
-	//  2. Read the generic header at b[off:]: its Next Payload byte (the type of the payload
-	//     AFTER this one), the critical bit (b[off+1]&0x80 != 0), and Payload Length.
-	//  3. Payload Length must be at least genericHeaderLen and must not run past the end of
-	//     b; otherwise ErrBadLength.
-	//  4. p, err := newPayload(next, critical); then p.decodeBody(the bytes between the
-	//     generic header and the end of this payload). Wrap errors with the payload type:
-	//     fmt.Errorf("%v payload: %w", next, err).
-	//  5. Append p, move off past this payload, and set next to the Next Payload byte.
-	//  6. SK and SKF end the chain: their Next Payload byte is the type of the first payload
-	//     INSIDE the encrypted data. Store it in the payload's FirstInner field (a type
-	//     switch: case *Encrypted, case *EncryptedFragment) and stop walking.
-	//
-	// After the loop, off must equal len(b): leftover bytes mean a broken length; return
-	// ErrBadLength.
-	return nil, fmt.Errorf("TODO(A2-1): DecodePayloads")
+	var ps []Payload
+	next, off := first, 0 // type and start of the payload about to be read
+	for next != PayloadNone {
+		if len(b)-off < genericHeaderLen {
+			return nil, fmt.Errorf("%v payload: %w", next, ErrTruncated)
+		}
+		following := PayloadType(b[off])
+		critical := b[off+1]&0x80 != 0
+		pl := int(be16(b[off+2:])) // Payload Length, generic header included
+		if pl < genericHeaderLen || off+pl > len(b) {
+			return nil, fmt.Errorf("%v payload: %w", next, ErrBadLength)
+		}
+
+		p, err := newPayload(next, critical)
+		if err != nil {
+			return nil, fmt.Errorf("%v payload: %w", next, err)
+		}
+		if err := p.decodeBody(b[off+genericHeaderLen : off+pl]); err != nil {
+			return nil, fmt.Errorf("%v payload: %w", next, err)
+		}
+		ps = append(ps, p)
+		off += pl
+
+		// SK and SKF are always the last payload. Their Next Payload byte names the first
+		// payload inside the encrypted data, so keep it and end the chain here.
+		switch q := p.(type) {
+		case *Encrypted:
+			q.FirstInner, following = following, PayloadNone
+		case *EncryptedFragment:
+			q.FirstInner, following = following, PayloadNone
+		}
+		next = following
+	}
+	if off != len(b) {
+		return nil, fmt.Errorf("%w: %d bytes after the last payload", ErrBadLength, len(b)-off)
+	}
+	return ps, nil
 }
 
 // EncodePayloads serializes ps and returns the type of the first payload (for the header,

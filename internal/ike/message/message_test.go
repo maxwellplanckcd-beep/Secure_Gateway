@@ -407,6 +407,35 @@ func TestDecodeMalformed(t *testing.T) {
 	})
 }
 
+// TestDecodePayloadsEnd checks how a payload chain ends: SK is always the last payload and its
+// Next Payload byte names the first payload INSIDE it; nothing may follow the last payload.
+func TestDecodePayloadsEnd(t *testing.T) {
+	nonce := &Nonce{Data: []byte{9, 9}}
+	sk := &Encrypted{FirstInner: PayloadIDi, Body: []byte{1, 2, 3, 4}}
+	for _, c := range []struct {
+		name  string
+		first PayloadType
+		in    []byte
+		want  []Payload
+		err   error
+	}{
+		{"SK alone", PayloadSK, []byte{35, 0, 0, 8, 1, 2, 3, 4}, []Payload{sk}, nil},
+		{"SK after another payload", PayloadNonce, []byte{46, 0, 0, 6, 9, 9, 35, 0, 0, 8, 1, 2, 3, 4}, []Payload{nonce, sk}, nil},
+		{"bytes after the last payload", PayloadNonce, []byte{0, 0, 0, 6, 9, 9, 0xff}, nil, ErrBadLength},
+		{"bytes after SK", PayloadSK, []byte{35, 0, 0, 8, 1, 2, 3, 4, 0xff}, nil, ErrBadLength},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			got, err := DecodePayloads(c.first, c.in)
+			if !errors.Is(err, c.err) {
+				t.Fatalf("error %v, want %v", err, c.err)
+			}
+			if err == nil && !reflect.DeepEqual(got, c.want) {
+				t.Errorf("\n got %+v\nwant %+v", got, c.want)
+			}
+		})
+	}
+}
+
 func TestEncodeRules(t *testing.T) {
 	t.Run("SK must be last", func(t *testing.T) {
 		_, _, err := EncodePayloads([]Payload{&Encrypted{FirstInner: PayloadIDi}, &Nonce{Data: []byte{1}}})
