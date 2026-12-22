@@ -58,7 +58,20 @@ There is no `Sk_ai`/`Sk_ar` with AES-GCM. The SPIs come from the capture or from
 `sswan.sh segw status`. These values become the test vectors for your key derivation in
 Phase A3: same inputs in, same keys out.
 
-**Wireshark decryption:** Edit → Preferences → Protocols → ISAKMP → IKEv2 Decryption Table.
+**Seeing the decrypted packets:** `lab/show.sh` takes the SPIs and keys from a capture and its log
+and sets up the decryption for you:
+
+```bash
+lab/show.sh nat-rsa          # every IKE packet, all fields
+lab/show.sh nat-rsa 4 -x     # one packet, with the raw bytes
+lab/show.sh nat-rsa 9 -x     # the same for an ESP packet
+lab/show.sh nat-rsa gui      # open it in Wireshark, already decrypted
+```
+
+The log has no ESP keys, so the script derives them from `Sk_d` and the two nonces
+(RFC 7296 §2.17). It covers the Child SA made by IKE_AUTH, not rekeyed ones.
+
+**Doing it by hand in Wireshark:** Edit → Preferences → Protocols → ISAKMP → IKEv2 Decryption Table.
 Add one row:
 
 | Field | Value |
@@ -124,6 +137,7 @@ certificate doesn't contain. `cmd/ikepeer` (Phase A9) covers those.
 | `netns-up.sh`, `netns-down.sh` | create / delete the namespaces |
 | `ns` | run a command in a namespace |
 | `capture.sh` | capture on the SeGW outer interface |
+| `show.sh` | show a capture's IKE and ESP packets, decrypted |
 | `strongswan/sswan.sh` | start, drive and stop a lab strongSwan |
 | `strongswan/henb/` | HeNB emulator config (`swanctl.conf` has `@HENB@` placeholders) |
 | `strongswan/segw/` | reference SeGW config (log level 4) |
