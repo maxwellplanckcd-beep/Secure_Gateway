@@ -285,3 +285,12 @@ func prfHash(prf uint16) crypto.Hash {
 	}
 	return crypto.SHA256
 }
+
+// ParseGroup reads the name of a key exchange group, for example "ecp256".
+func ParseGroup(s string) (uint16, error) {
+	g, ok := keNames[s]
+	if !ok {
+		return 0, fmt.Errorf("unknown group %q", s)
+	}
+	return g, nil
+}
