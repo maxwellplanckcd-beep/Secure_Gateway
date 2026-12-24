@@ -76,37 +76,38 @@ func DecodePayloads(first PayloadType, b []byte) ([]Payload, error) {
 	next, off := first, 0 // type and start of the payload about to be read
 	for next != PayloadNone {
 		if len(b)-off < genericHeaderLen {
-			return nil, fmt.Errorf("%v payload: %w", next, ErrTruncated)
+			return nil, fmt.Errorf("%w: %v payload header has %d bytes, need %d", ErrTruncated, next, len(b)-off, genericHeaderLen)
 		}
-		following := PayloadType(b[off])
-		critical := b[off+1]&0x80 != 0
-		pl := int(be16(b[off+2:])) // Payload Length, generic header included
-		if pl < genericHeaderLen || off+pl > len(b) {
-			return nil, fmt.Errorf("%v payload: %w", next, ErrBadLength)
+		l := int(be16(b[off+2 : off+4]))
+		if l < genericHeaderLen {
+			return nil, fmt.Errorf("%w: %v payload length is %d, need at least %d", ErrBadLength, next, l, genericHeaderLen)
 		}
-
-		p, err := newPayload(next, critical)
+		if off+l > len(b) {
+			return nil, fmt.Errorf("%w: %v payload length is %d, have %d bytes", ErrBadLength, next, l, len(b)-off)
+		}
+		p, err := newPayload(next, b[off+1]&0x80 != 0)
 		if err != nil {
 			return nil, fmt.Errorf("%v payload: %w", next, err)
 		}
-		if err := p.decodeBody(b[off+genericHeaderLen : off+pl]); err != nil {
+		if err := p.decodeBody(b[off+genericHeaderLen : off+l]); err != nil {
 			return nil, fmt.Errorf("%v payload: %w", next, err)
 		}
 		ps = append(ps, p)
-		off += pl
-
-		// SK and SKF are always the last payload. Their Next Payload byte names the first
-		// payload inside the encrypted data, so keep it and end the chain here.
+		next = PayloadType(b[off])
 		switch q := p.(type) {
 		case *Encrypted:
-			q.FirstInner, following = following, PayloadNone
+			q.FirstInner = next // remember what is inside
+			next = PayloadNone  // nothing follows: stop the loop
+
 		case *EncryptedFragment:
-			q.FirstInner, following = following, PayloadNone
+			q.FirstInner = next // remember what is inside
+			next = PayloadNone  // nothing follows: stop the loop
 		}
-		next = following
+
+		off += l
 	}
 	if off != len(b) {
-		return nil, fmt.Errorf("%w: %d bytes after the last payload", ErrBadLength, len(b)-off)
+		return nil, fmt.Errorf("%w: %d bytes left after last payload", ErrBadLength, len(b)-off)
 	}
 	return ps, nil
 }
