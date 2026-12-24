@@ -1,7 +1,7 @@
 // Package message encodes and decodes IKEv2 messages (RFC 7296 §3): the 28-byte header and
 // the chain of payloads after it. It knows nothing about cryptography or state. Encrypted
-// payloads (SK, SKF) are carried as opaque bytes; decrypting them is package crypto's job
-// (Phase A4), which then hands the plaintext back to DecodePayloads.
+// payloads (SK, SKF) are carried as opaque bytes; decrypting them is package crypto's job,
+// after which the plaintext goes back to DecodePayloads.
 //
 // Design rules:
 //

@@ -8,13 +8,9 @@ import (
 
 // This file holds every payload type. The layouts in the comments show the BODY only:
 // the bytes after the 4-byte generic header.
-//
-// Worked examples: KE (fields + data), Nonce, VendorID, EAP, Encrypted, Unknown (data only).
-// TODO, in the order of PLAN.md A2: EncryptedFragment (A2-3), Notify and CertReq (A2-4),
-// SA (A2-5), ID, Cert and Auth (A2-6), CP and TS (A2-7), Delete (A2-8).
 
 // ---------------------------------------------------------------------------------------------
-// KE: Key Exchange, RFC 7296 §3.4. WORKED EXAMPLE.
+// KE: Key Exchange, RFC 7296 §3.4.
 //
 //	|   Diffie-Hellman Group Num    |           RESERVED            |
 //	|                       Key Exchange Data ~                     |
@@ -44,7 +40,7 @@ func (p *KE) marshalBody(b []byte) ([]byte, error) {
 
 // ---------------------------------------------------------------------------------------------
 // Nonce, RFC 7296 §3.9. The body is the nonce itself. (Its 16–256 byte size is checked by the
-// exchange logic in A3, not here: this package parses, it does not judge.)
+// exchange logic, not here: this package parses, it does not judge.)
 
 type Nonce struct{ Data []byte }
 
@@ -69,7 +65,7 @@ func (p *EAP) marshalBody(b []byte) ([]byte, error) { return append(b, p.Data...
 
 // ---------------------------------------------------------------------------------------------
 // SK: Encrypted and Authenticated, RFC 7296 §3.14. Opaque here: IV, ciphertext and ICV are
-// handled in Phase A4. Always the last payload.
+// handled by package crypto. Always the last payload.
 
 type Encrypted struct {
 	FirstInner PayloadType // type of the first payload inside the encrypted data
@@ -110,13 +106,19 @@ type EncryptedFragment struct {
 func (*EncryptedFragment) Type() PayloadType { return PayloadSKF }
 
 func (p *EncryptedFragment) decodeBody(body []byte) error {
-	// TODO(A2-3): like KE: at least 4 bytes, two uint16 fields, then the rest (cloned).
-	return fmt.Errorf("TODO(A2-3): EncryptedFragment.decodeBody")
+	if len(body) < 4 {
+		return fmt.Errorf("%w: SKF needs 4 bytes, have %d", ErrTruncated, len(body))
+	}
+	p.Number = be16(body[0:2])
+	p.Total = be16(body[2:4])
+	p.Body = bytes.Clone(body[4:])
+	return nil
 }
 
 func (p *EncryptedFragment) marshalBody(b []byte) ([]byte, error) {
-	// TODO(A2-3)
-	return nil, fmt.Errorf("TODO(A2-3): EncryptedFragment.marshalBody")
+	b = put16(b, int(p.Number))
+	b = put16(b, int(p.Total))
+	return append(b, p.Body...), nil
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -136,14 +138,28 @@ type Notify struct {
 func (*Notify) Type() PayloadType { return PayloadNotify }
 
 func (p *Notify) decodeBody(body []byte) error {
-	// TODO(A2-4): 4 fixed bytes, then SPI Size bytes of SPI (check they are there:
-	// ErrBadLength otherwise), then the data. SPI Size is not stored: it is len(p.SPI).
-	return fmt.Errorf("TODO(A2-4): Notify.decodeBody")
+	if len(body) < 4 {
+		return fmt.Errorf("%w: Notify needs 4 bytes, have %d", ErrTruncated, len(body))
+	}
+	p.Protocol = ProtocolID(body[0])
+	spiEnd := 4 + int(body[1])
+	p.NotifyType = NotifyType(be16(body[2:4]))
+	if spiEnd > len(body) {
+		return fmt.Errorf("%w: Notify SPI of %d bytes, %d left", ErrBadLength, body[1], len(body)-4)
+	}
+	p.SPI = bytes.Clone(body[4:spiEnd])
+	p.Data = bytes.Clone(body[spiEnd:])
+	return nil
 }
 
 func (p *Notify) marshalBody(b []byte) ([]byte, error) {
-	// TODO(A2-4)
-	return nil, fmt.Errorf("TODO(A2-4): Notify.marshalBody")
+	if len(p.SPI) > 0xff {
+		return nil, fmt.Errorf("%w: Notify SPI of %d bytes", ErrBadLength, len(p.SPI))
+	}
+	b = append(b, byte(p.Protocol), byte(len(p.SPI)))
+	b = put16(b, int(p.NotifyType))
+	b = append(b, p.SPI...)
+	return append(b, p.Data...), nil
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -161,13 +177,17 @@ type CertReq struct {
 func (*CertReq) Type() PayloadType { return PayloadCertReq }
 
 func (p *CertReq) decodeBody(body []byte) error {
-	// TODO(A2-4): 1 byte, then the rest. Note: 1 byte, not 4: no reserved bytes here.
-	return fmt.Errorf("TODO(A2-4): CertReq.decodeBody")
+	if len(body) < 1 {
+		return fmt.Errorf("%w: CERTREQ needs 1 byte", ErrTruncated)
+	}
+	p.Encoding = CertEncoding(body[0])
+	p.Data = bytes.Clone(body[1:])
+	return nil
 }
 
 func (p *CertReq) marshalBody(b []byte) ([]byte, error) {
-	// TODO(A2-4)
-	return nil, fmt.Errorf("TODO(A2-4): CertReq.marshalBody")
+	b = append(b, byte(p.Encoding))
+	return append(b, p.Data...), nil
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -220,26 +240,130 @@ type Attribute struct {
 func (*SA) Type() PayloadType { return PayloadSA }
 
 func (p *SA) decodeBody(body []byte) error {
-	// TODO(A2-5): loop "while body is not empty" over proposals:
-	//   - read 8 bytes of proposal header; Proposal Length must be >= 8 and fit in body
-	//   - SPI Size bytes of SPI must fit inside the proposal
-	//   - then exactly Num Transforms transforms; each has its own Transform Length (>= 8,
-	//     must fit), and the bytes after its 8-byte header are its attributes
-	//   - attributes: loop until the transform's attribute bytes are used up; AF bit decides
-	//     TV (4 bytes in total) or TLV (4 + Attribute Length)
-	//   - after the last transform nothing may be left in the proposal (ErrBadLength)
-	//   - move body past the proposal
-	// Tip: write small helpers (decodeProposal, decodeTransform) instead of one huge loop.
-	// The "Last Substruc" bytes can be ignored on input: the lengths are what count.
-	return fmt.Errorf("TODO(A2-5): SA.decodeBody")
+	for len(body) > 0 {
+		pr, n, err := decodeProposal(body)
+		if err != nil {
+			return fmt.Errorf("proposal %d: %w", len(p.Proposals)+1, err)
+		}
+		p.Proposals = append(p.Proposals, pr)
+		body = body[n:]
+	}
+	return nil
 }
 
 func (p *SA) marshalBody(b []byte) ([]byte, error) {
-	// TODO(A2-5): the mirror image. Write each length field as a placeholder first, remember
-	// where it is, and fill it in once the proposal or transform is complete (the same trick
-	// EncodePayloads uses for the generic header). Last Substruc: 0 for the last proposal
-	// (2 otherwise); 0 for the last transform of a proposal (3 otherwise).
-	return nil, fmt.Errorf("TODO(A2-5): SA.marshalBody")
+	for i, pr := range p.Proposals {
+		if len(pr.SPI) > 0xff || len(pr.Transforms) > 0xff {
+			return nil, fmt.Errorf("%w: proposal %d has %d SPI bytes and %d transforms",
+				ErrBadLength, pr.Number, len(pr.SPI), len(pr.Transforms))
+		}
+		start := len(b)
+		b = append(b, lastSubstruc(i, len(p.Proposals), 2), 0, 0, 0,
+			pr.Number, byte(pr.Protocol), byte(len(pr.SPI)), byte(len(pr.Transforms)))
+		b = append(b, pr.SPI...)
+		for j, t := range pr.Transforms {
+			tStart := len(b)
+			b = append(b, lastSubstruc(j, len(pr.Transforms), 3), 0, 0, 0, byte(t.Type), 0)
+			b = put16(b, int(t.ID))
+			for _, a := range t.Attributes {
+				if a.TV {
+					if len(a.Value) != 2 {
+						return nil, fmt.Errorf("%w: TV attribute with %d bytes", ErrBadLength, len(a.Value))
+					}
+					b = put16(b, int(a.Type|0x8000))
+				} else {
+					if len(a.Value) > 0xffff {
+						return nil, fmt.Errorf("%w: attribute of %d bytes", ErrBadLength, len(a.Value))
+					}
+					b = put16(b, int(a.Type&0x7fff))
+					b = put16(b, len(a.Value))
+				}
+				b = append(b, a.Value...)
+			}
+			if err := setLen(b, tStart); err != nil {
+				return nil, err
+			}
+		}
+		if err := setLen(b, start); err != nil {
+			return nil, err
+		}
+	}
+	return b, nil
+}
+
+// decodeProposal reads one proposal at the start of b and returns its length.
+func decodeProposal(b []byte) (Proposal, int, error) {
+	if len(b) < 8 {
+		return Proposal{}, 0, fmt.Errorf("%w: proposal needs 8 bytes, have %d", ErrTruncated, len(b))
+	}
+	n := int(be16(b[2:4]))
+	spiEnd := 8 + int(b[6])
+	if n < spiEnd || n > len(b) {
+		return Proposal{}, 0, fmt.Errorf("%w: proposal length %d, %d bytes left", ErrBadLength, n, len(b))
+	}
+	pr := Proposal{Number: b[4], Protocol: ProtocolID(b[5]), SPI: bytes.Clone(b[8:spiEnd])}
+	rest := b[spiEnd:n]
+	for range int(b[7]) {
+		t, tn, err := decodeTransform(rest)
+		if err != nil {
+			return Proposal{}, 0, err
+		}
+		pr.Transforms = append(pr.Transforms, t)
+		rest = rest[tn:]
+	}
+	if len(rest) != 0 {
+		return Proposal{}, 0, fmt.Errorf("%w: %d bytes after the last transform", ErrBadLength, len(rest))
+	}
+	return pr, n, nil
+}
+
+// decodeTransform reads one transform at the start of b and returns its length.
+func decodeTransform(b []byte) (Transform, int, error) {
+	if len(b) < 8 {
+		return Transform{}, 0, fmt.Errorf("%w: transform needs 8 bytes, have %d", ErrTruncated, len(b))
+	}
+	n := int(be16(b[2:4]))
+	if n < 8 || n > len(b) {
+		return Transform{}, 0, fmt.Errorf("%w: transform length %d, %d bytes left", ErrBadLength, n, len(b))
+	}
+	t := Transform{Type: TransformType(b[4]), ID: be16(b[6:8])}
+	for attrs := b[8:n]; len(attrs) > 0; {
+		if len(attrs) < 4 {
+			return Transform{}, 0, fmt.Errorf("%w: attribute needs 4 bytes, have %d", ErrTruncated, len(attrs))
+		}
+		raw, second := be16(attrs[0:2]), attrs[2:4]
+		a := Attribute{Type: raw & 0x7fff, TV: raw&0x8000 != 0}
+		if a.TV {
+			a.Value, attrs = bytes.Clone(second), attrs[4:]
+		} else {
+			end := 4 + int(be16(second))
+			if end > len(attrs) {
+				return Transform{}, 0, fmt.Errorf("%w: attribute value past the transform", ErrBadLength)
+			}
+			a.Value, attrs = bytes.Clone(attrs[4:end]), attrs[end:]
+		}
+		t.Attributes = append(t.Attributes, a)
+	}
+	return t, n, nil
+}
+
+// lastSubstruc is the first byte of a proposal or transform: 0 for the last one, more otherwise.
+func lastSubstruc(i, n int, more byte) byte {
+	if i == n-1 {
+		return 0
+	}
+	return more
+}
+
+// setLen writes the length of the structure that starts at b[start] and ends at len(b) into
+// its bytes 2–3, where payloads, proposals and transforms all keep it.
+func setLen(b []byte, start int) error {
+	n := len(b) - start
+	if n > 0xffff {
+		return fmt.Errorf("%w: %d bytes do not fit a 16-bit length", ErrBadLength, n)
+	}
+	b[start+2], b[start+3] = byte(n>>8), byte(n)
+	return nil
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -262,13 +386,17 @@ func (p *ID) Type() PayloadType {
 }
 
 func (p *ID) decodeBody(body []byte) error {
-	// TODO(A2-6): 1 byte type, 3 reserved bytes, then the data.
-	return fmt.Errorf("TODO(A2-6): ID.decodeBody")
+	if len(body) < 4 {
+		return fmt.Errorf("%w: ID needs 4 bytes, have %d", ErrTruncated, len(body))
+	}
+	p.IDType = IDType(body[0])
+	p.Data = bytes.Clone(body[4:])
+	return nil
 }
 
 func (p *ID) marshalBody(b []byte) ([]byte, error) {
-	// TODO(A2-6)
-	return nil, fmt.Errorf("TODO(A2-6): ID.marshalBody")
+	b = append(b, byte(p.IDType), 0, 0, 0)
+	return append(b, p.Data...), nil
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -285,18 +413,22 @@ type Cert struct {
 func (*Cert) Type() PayloadType { return PayloadCert }
 
 func (p *Cert) decodeBody(body []byte) error {
-	// TODO(A2-6): same shape as CertReq.
-	return fmt.Errorf("TODO(A2-6): Cert.decodeBody")
+	if len(body) < 1 {
+		return fmt.Errorf("%w: CERT needs 1 byte", ErrTruncated)
+	}
+	p.Encoding = CertEncoding(body[0])
+	p.Data = bytes.Clone(body[1:])
+	return nil
 }
 
 func (p *Cert) marshalBody(b []byte) ([]byte, error) {
-	// TODO(A2-6)
-	return nil, fmt.Errorf("TODO(A2-6): Cert.marshalBody")
+	b = append(b, byte(p.Encoding))
+	return append(b, p.Data...), nil
 }
 
 // ---------------------------------------------------------------------------------------------
 // AUTH: Authentication, RFC 7296 §3.8. For method 14 (RFC 7427) the data starts with the
-// algorithm identifier; that is parsed in Phase A4, not here.
+// algorithm identifier; package crypto parses that.
 //
 //	| Auth Method   |                RESERVED                       |
 //	|                      Authentication Data ~                    |
@@ -309,13 +441,17 @@ type Auth struct {
 func (*Auth) Type() PayloadType { return PayloadAuth }
 
 func (p *Auth) decodeBody(body []byte) error {
-	// TODO(A2-6): same shape as ID.
-	return fmt.Errorf("TODO(A2-6): Auth.decodeBody")
+	if len(body) < 4 {
+		return fmt.Errorf("%w: AUTH needs 4 bytes, have %d", ErrTruncated, len(body))
+	}
+	p.Method = AuthMethod(body[0])
+	p.Data = bytes.Clone(body[4:])
+	return nil
 }
 
 func (p *Auth) marshalBody(b []byte) ([]byte, error) {
-	// TODO(A2-6)
-	return nil, fmt.Errorf("TODO(A2-6): Auth.marshalBody")
+	b = append(b, byte(p.Method), 0, 0, 0)
+	return append(b, p.Data...), nil
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -342,14 +478,38 @@ type CPAttribute struct {
 func (*CP) Type() PayloadType { return PayloadCP }
 
 func (p *CP) decodeBody(body []byte) error {
-	// TODO(A2-7): 4 bytes, then attributes until the body is used up. Mask the reserved bit
-	// off the type (& 0x7fff). Each value must fit (ErrBadLength).
-	return fmt.Errorf("TODO(A2-7): CP.decodeBody")
+	if len(body) < 4 {
+		return fmt.Errorf("%w: CP needs 4 bytes, have %d", ErrTruncated, len(body))
+	}
+	p.CFGType = CFGType(body[0])
+	for body = body[4:]; len(body) > 0; {
+		if len(body) < 4 {
+			return fmt.Errorf("%w: CP attribute needs 4 bytes, have %d", ErrTruncated, len(body))
+		}
+		end := 4 + int(be16(body[2:4]))
+		if end > len(body) {
+			return fmt.Errorf("%w: CP attribute value past the payload", ErrBadLength)
+		}
+		p.Attributes = append(p.Attributes, CPAttribute{
+			Type:  CPAttrType(be16(body[0:2]) & 0x7fff),
+			Value: bytes.Clone(body[4:end]),
+		})
+		body = body[end:]
+	}
+	return nil
 }
 
 func (p *CP) marshalBody(b []byte) ([]byte, error) {
-	// TODO(A2-7)
-	return nil, fmt.Errorf("TODO(A2-7): CP.marshalBody")
+	b = append(b, byte(p.CFGType), 0, 0, 0)
+	for _, a := range p.Attributes {
+		if len(a.Value) > 0xffff {
+			return nil, fmt.Errorf("%w: CP attribute of %d bytes", ErrBadLength, len(a.Value))
+		}
+		b = put16(b, int(a.Type&0x7fff))
+		b = put16(b, len(a.Value))
+		b = append(b, a.Value...)
+	}
+	return b, nil
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -387,15 +547,69 @@ func (p *TS) Type() PayloadType {
 }
 
 func (p *TS) decodeBody(body []byte) error {
-	// TODO(A2-7): exactly "Number of TSs" selectors, nothing left after them. For each:
-	// Selector Length must be 16 for type 7 and 40 for type 8; any other combination is an
-	// error. Addresses: netip.AddrFrom4([4]byte(slice)) / netip.AddrFrom16([16]byte(slice)).
-	return fmt.Errorf("TODO(A2-7): TS.decodeBody")
+	if len(body) < 4 {
+		return fmt.Errorf("%w: TS needs 4 bytes, have %d", ErrTruncated, len(body))
+	}
+	num, body := int(body[0]), body[4:]
+	for range num {
+		if len(body) < 8 {
+			return fmt.Errorf("%w: traffic selector needs 8 bytes, have %d", ErrTruncated, len(body))
+		}
+		s := TrafficSelector{
+			TSType:     TSType(body[0]),
+			IPProtocol: body[1],
+			StartPort:  be16(body[4:6]),
+			EndPort:    be16(body[6:8]),
+		}
+		n := int(be16(body[2:4]))
+		if n > len(body) {
+			return fmt.Errorf("%w: selector length %d, %d bytes left", ErrBadLength, n, len(body))
+		}
+		switch {
+		case s.TSType == TSIPv4AddrRange && n == 16:
+			s.StartAddr = netip.AddrFrom4([4]byte(body[8:12]))
+			s.EndAddr = netip.AddrFrom4([4]byte(body[12:16]))
+		case s.TSType == TSIPv6AddrRange && n == 40:
+			s.StartAddr = netip.AddrFrom16([16]byte(body[8:24]))
+			s.EndAddr = netip.AddrFrom16([16]byte(body[24:40]))
+		default:
+			return fmt.Errorf("%w: selector type %d with length %d", ErrBadLength, s.TSType, n)
+		}
+		p.Selectors = append(p.Selectors, s)
+		body = body[n:]
+	}
+	if len(body) != 0 {
+		return fmt.Errorf("%w: %d bytes after the last selector", ErrBadLength, len(body))
+	}
+	return nil
 }
 
 func (p *TS) marshalBody(b []byte) ([]byte, error) {
-	// TODO(A2-7): addr.As4() / addr.As16() give arrays; slice them with [:].
-	return nil, fmt.Errorf("TODO(A2-7): TS.marshalBody")
+	if len(p.Selectors) > 0xff {
+		return nil, fmt.Errorf("%w: %d traffic selectors", ErrBadLength, len(p.Selectors))
+	}
+	b = append(b, byte(len(p.Selectors)), 0, 0, 0)
+	for _, s := range p.Selectors {
+		var start, end []byte
+		switch {
+		case s.TSType == TSIPv4AddrRange && s.StartAddr.Is4() && s.EndAddr.Is4():
+			from, to := s.StartAddr.As4(), s.EndAddr.As4()
+			start, end = from[:], to[:]
+		case s.TSType == TSIPv6AddrRange && s.StartAddr.Is6() && s.EndAddr.Is6():
+			from, to := s.StartAddr.As16(), s.EndAddr.As16()
+			start, end = from[:], to[:]
+		default:
+			return nil, fmt.Errorf("ike: traffic selector type %d does not fit %v–%v",
+				s.TSType, s.StartAddr, s.EndAddr)
+		}
+		b = append(b, byte(s.TSType), s.IPProtocol)
+		b = put16(b, 8+2*len(start))
+		b = put16(b, int(s.StartPort))
+		b = put16(b, int(s.EndPort))
+		b = append(b, start...)
+		b = append(b, end...)
+	}
+	return b, nil
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -414,11 +628,35 @@ type Delete struct {
 func (*Delete) Type() PayloadType { return PayloadDelete }
 
 func (p *Delete) decodeBody(body []byte) error {
-	// TODO(A2-8): the body length must be exactly 4 + Num × SPI Size.
-	return fmt.Errorf("TODO(A2-8): Delete.decodeBody")
+	if len(body) < 4 {
+		return fmt.Errorf("%w: Delete needs 4 bytes, have %d", ErrTruncated, len(body))
+	}
+	p.Protocol = ProtocolID(body[0])
+	p.SPISize = body[1]
+	num, size := int(be16(body[2:4])), int(p.SPISize)
+	if len(body) != 4+num*size {
+		return fmt.Errorf("%w: Delete with %d SPIs of %d bytes in %d bytes", ErrBadLength, num, size, len(body)-4)
+	}
+	if size == 0 {
+		return nil // deletes the IKE SA; a count without SPIs carries nothing to keep
+	}
+	for off := 4; off < len(body); off += size {
+		p.SPIs = append(p.SPIs, bytes.Clone(body[off:off+size]))
+	}
+	return nil
 }
 
 func (p *Delete) marshalBody(b []byte) ([]byte, error) {
-	// TODO(A2-8): every SPI must be exactly SPISize bytes long (error otherwise).
-	return nil, fmt.Errorf("TODO(A2-8): Delete.marshalBody")
+	if len(p.SPIs) > 0xffff {
+		return nil, fmt.Errorf("%w: %d SPIs", ErrBadLength, len(p.SPIs))
+	}
+	b = append(b, byte(p.Protocol), p.SPISize)
+	b = put16(b, len(p.SPIs))
+	for _, spi := range p.SPIs {
+		if len(spi) != int(p.SPISize) {
+			return nil, fmt.Errorf("%w: SPI of %d bytes, SPI size %d", ErrBadLength, len(spi), p.SPISize)
+		}
+		b = append(b, spi...)
+	}
+	return b, nil
 }

@@ -69,7 +69,7 @@ func (m *Message) Encode() ([]byte, error) {
 }
 
 // DecodePayloads parses a chain of payloads whose first payload has type first. Decode uses
-// it for the payloads after the header; in Phase A4 it also parses the plaintext of a
+// it for the payloads after the header; package sa also uses it on the plaintext of a
 // decrypted SK payload.
 func DecodePayloads(first PayloadType, b []byte) ([]Payload, error) {
 	var ps []Payload
@@ -112,21 +112,43 @@ func DecodePayloads(first PayloadType, b []byte) ([]Payload, error) {
 }
 
 // EncodePayloads serializes ps and returns the type of the first payload (for the header,
-// or for the Next Payload field of an SK payload in Phase A4) and the bytes.
+// or for the Next Payload field of an SK payload) and the bytes.
 func EncodePayloads(ps []Payload) (PayloadType, []byte, error) {
-	// TODO(A2-2): for each payload p at index i:
-	//
-	//  1. Remember start := len(b), append 4 placeholder bytes for the generic header, then
-	//     b, err = p.marshalBody(b).
-	//  2. Work out the Next Payload value: the Type() of ps[i+1], or PayloadNone for the
-	//     last payload. Exception: *Encrypted and *EncryptedFragment use their FirstInner,
-	//     and must be the last payload (return an error if they are not).
-	//  3. Fill the generic header at b[start:]: Next Payload, the critical bit (only for an
-	//     *Unknown with Critical set; 0x80 in byte 1), and the length len(b)-start. A
-	//     payload longer than 0xFFFF bytes cannot be encoded: ErrBadLength.
-	//
-	// The first payload type is ps[0].Type(), or PayloadNone if ps is empty.
-	return PayloadNone, nil, fmt.Errorf("TODO(A2-2): EncodePayloads")
+	if len(ps) == 0 {
+		return PayloadNone, nil, nil
+	}
+	var b []byte
+	for i, p := range ps {
+		next, last := PayloadNone, i == len(ps)-1
+		if !last {
+			next = ps[i+1].Type()
+		}
+		var flags byte
+		switch q := p.(type) {
+		case *Encrypted:
+			next = q.FirstInner
+		case *EncryptedFragment:
+			next = q.FirstInner
+		case *Unknown:
+			if q.Critical {
+				flags = 0x80
+			}
+		}
+		if t := p.Type(); (t == PayloadSK || t == PayloadSKF) && !last {
+			return PayloadNone, nil, fmt.Errorf("ike: %v must be the last payload", t)
+		}
+
+		start := len(b)
+		b = append(b, byte(next), flags, 0, 0) // the length is filled in below
+		var err error
+		if b, err = p.marshalBody(b); err != nil {
+			return PayloadNone, nil, fmt.Errorf("%v payload: %w", p.Type(), err)
+		}
+		if err := setLen(b, start); err != nil {
+			return PayloadNone, nil, fmt.Errorf("%v payload: %w", p.Type(), err)
+		}
+	}
+	return ps[0].Type(), b, nil
 }
 
 // newPayload returns an empty payload of type t, ready for decodeBody.
