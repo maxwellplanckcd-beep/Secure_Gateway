@@ -29,7 +29,7 @@ unset http_proxy https_proxy all_proxy no_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY
 need_root() {
 	if [[ $EUID -ne 0 ]]; then
 		local keep=() v
-		for v in HENB HENB_ID LAB_PKI LAB_OUT; do
+		for v in HENB HENB_ID LAB_PKI LAB_OUT LAB_BIN REVOCATION REFRESH DPD RETRANSMIT REAUTH KEYLOG; do
 			[[ -n ${!v:-} ]] && keep+=("$v=${!v}")
 		done
 		exec sudo -- env "${keep[@]}" "$0" "$@"
@@ -49,4 +49,24 @@ user_mkdir() {
 # ns_exists NAME succeeds if the lab namespace NAME exists.
 ns_exists() {
 	ip netns list | awk '{print $1}' | grep -qx "$1"
+}
+
+# lab_build COMMAND DIR TAGS builds cmd/COMMAND into DIR, or takes it from LAB_BIN if that is
+# set. Under sudo it builds as the user, so that Go's cache stays yours.
+lab_build() {
+	mkdir -p "$2"
+	if [[ -n ${LAB_BIN:-} ]]; then
+		install -m 0755 "$LAB_BIN/$1" "$2/$1"
+		return
+	fi
+	local tmp go=(go build -tags "$3" -o)
+	if [[ -n ${SUDO_USER:-} ]]; then
+		tmp=$(runuser -u "$SUDO_USER" -- mktemp -d)
+		runuser -l "$SUDO_USER" -c "cd '$REPO_DIR' && go build -tags '$3' -o '$tmp/$1' ./cmd/$1"
+	else
+		tmp=$(mktemp -d)
+		(cd "$REPO_DIR" && "${go[@]}" "$tmp/$1" "./cmd/$1")
+	fi
+	install -m 0755 "$tmp/$1" "$2/$1"
+	rm -rf "$tmp"
 }

@@ -1,0 +1,18 @@
+{
+  "identity":   { "fqdn": "segw.operator.test", "cert": "@PKI@/segw.crt", "key": "@PKI@/segw.key" },
+  "listen":     { "address": "198.51.100.1" },
+  "trust":      { "henb_cas": ["@PKI@/vendor-root.crt"] },
+  "policy":     { "allow": ["*.vendor.test"], "deny_file": "@RUN@/deny.txt" },
+  "proposals":  { "ike": ["aes128gcm16-prfsha256-ecp256", "aes128gcm16-prfsha256-x25519",
+                          "aes256gcm16-prfsha384-ecp384", "aes128-sha256-prfsha256-ecp256"],
+                  "esp": ["aes128gcm16-noesn", "aes256gcm16-noesn", "aes128-sha256-noesn"] },
+  "pool":       { "cidr": "10.200.0.0/24", "static": { "henb-0001.vendor.test": "10.200.0.10" } },
+  "core_prefixes": ["172.16.0.0/24"],
+  "revocation": { "mode": "@REVOCATION@", "strict": true, "use_cert_urls": false,
+                  "crl_urls": ["http://172.16.0.2:8080/vendor-int.crl", "http://172.16.0.2:8080/vendor-root.crl"],
+                  "ocsp_url": "http://172.16.0.2:8080/ocsp", "http_timeout": "2s", "refresh": "@REFRESH@" },
+  "timers":     { "dpd_delay": "@DPD@", "retransmit_timeout": "@RETRANSMIT@" },
+  "lifetimes":  { "reauth": "@REAUTH@" },
+  "api":        { "listen": "unix:@RUN@/api.sock" },
+  "log":        { "level": "debug", "keylog_file": "@KEYLOG@" }
+}

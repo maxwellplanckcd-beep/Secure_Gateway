@@ -1,0 +1,23 @@
+# Packet filter of the SeGW with kernel IPsec (ARCHITECTURE.md §8.4, TS 33.320 §4.4.3).
+# In the lab, lab/segwd.sh loads it. The XFRM policies of segwd already drop plaintext with an
+# inner source address; this is the second line of defence.
+table inet segw
+delete table inet segw
+table inet segw {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		ct state established,related accept
+		iif "lo" accept
+		iifname "s-out" udp dport { 500, 4500 } accept
+		iifname "s-out" meta l4proto esp accept
+		iifname "s-out" icmp type { echo-request, destination-unreachable } limit rate 10/second accept
+		iifname "s-core" icmp type { echo-request, destination-unreachable } accept
+	}
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		# from a HeNB: only what came out of a tunnel
+		iifname "s-out" ip saddr 10.200.0.0/24 ip daddr 172.16.0.0/24 meta ipsec exists accept
+		# to a HeNB: only what goes into a tunnel
+		iifname "s-core" ip saddr 172.16.0.0/24 ip daddr 10.200.0.0/24 rt ipsec exists accept
+	}
+}
