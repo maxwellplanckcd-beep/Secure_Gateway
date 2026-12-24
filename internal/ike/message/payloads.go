@@ -110,13 +110,19 @@ type EncryptedFragment struct {
 func (*EncryptedFragment) Type() PayloadType { return PayloadSKF }
 
 func (p *EncryptedFragment) decodeBody(body []byte) error {
-	// TODO(A2-3): like KE: at least 4 bytes, two uint16 fields, then the rest (cloned).
-	return fmt.Errorf("TODO(A2-3): EncryptedFragment.decodeBody")
+	if len(body) < 4 {
+		return fmt.Errorf("%w: SKF needs 4 bytes, have %d", ErrTruncated, len(body))
+	}
+	p.Number = be16(body[0:2])
+	p.Total = be16(body[2:4])
+	p.Body = bytes.Clone(body[4:])
+	return nil
 }
 
 func (p *EncryptedFragment) marshalBody(b []byte) ([]byte, error) {
-	// TODO(A2-3)
-	return nil, fmt.Errorf("TODO(A2-3): EncryptedFragment.marshalBody")
+	b = put16(b, int(p.Number))
+	b = put16(b, int(p.Total))
+	return append(b, p.Body...), nil
 }
 
 // ---------------------------------------------------------------------------------------------
