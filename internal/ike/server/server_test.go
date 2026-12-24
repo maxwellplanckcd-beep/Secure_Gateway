@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/netip"
 	"os"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -245,6 +246,10 @@ func TestConnect(t *testing.T) {
 				c = g.client(testpki.IssueRSA(t, name, 2048, g.inter), name, tt.edit)
 			}
 			g.connect(c)
+			// By the time the HeNB has the answer everything must be in place, in this order.
+			if calls := g.dp.Calls(); !slices.Equal(calls, []string{"AddSA(in)", "AddSA(out)", "SetRoute"}) {
+				t.Errorf("data plane calls: %v", calls)
+			}
 			g.checkTunnel(c)
 			if g.route(c) != c.Child.In {
 				t.Error("no route")
@@ -366,6 +371,35 @@ func TestRefusals(t *testing.T) {
 			}
 		}).Connect(t.Context()), message.NotifyInvalidSyntax)
 	})
+}
+
+// TestLargeChain connects with an RSA-4096 certificate and three CAs: about 5 kB in fragments.
+func TestLargeChain(t *testing.T) {
+	g := start(t, nil)
+	ca := testpki.Issue(t, "int-2", testpki.Issue(t, "int-1", g.inter, true, nil), true, nil)
+	c := g.client(testpki.IssueRSA(t, name, 4096, ca), name, func(c *peer.Config) { c.Fragment = 548 })
+	g.connect(c)
+	g.checkTunnel(c)
+}
+
+// TestNoLeak checks that nothing keeps running for sessions that are gone.
+func TestNoLeak(t *testing.T) {
+	g := start(t, nil)
+	id := testpki.Issue(t, name, g.inter, false, nil)
+	round := func() {
+		c := g.client(id, name, nil)
+		g.connect(c)
+		g.ok("child rekey", c.RekeyChild(t.Context(), 0))
+		g.ok("IKE rekey", c.RekeyIKE(t.Context(), true))
+		g.ok("delete", c.Delete(t.Context()))
+		c.Close()
+	}
+	round()
+	before := runtime.NumGoroutine()
+	for range 50 {
+		round()
+	}
+	g.eventually("goroutines ended", func() bool { return runtime.NumGoroutine() <= before })
 }
 
 func TestReplace(t *testing.T) { // N17

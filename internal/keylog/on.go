@@ -63,7 +63,7 @@ func (l *Logger) ESP(sa dataplane.SA) {
 		src, dst = dst, src
 	}
 	n := sa.KeyBits / 8
-	encr, key, integ, ikey := "AES-GCM [RFC4106]", sa.Keymat, "NULL", ""
+	encr, key, integ, ikey := "AES-GCM with 16 octet ICV [RFC4106]", sa.Keymat, "NULL", ""
 	if sa.Alg == dataplane.AESCBCSHA256 {
 		encr, key, integ, ikey = "AES-CBC [RFC3602]", sa.Keymat[:n], "HMAC-SHA-256-128 [RFC4868]", fmt.Sprintf("0x%x", sa.Keymat[n:])
 	}

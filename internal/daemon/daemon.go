@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"runtime"
 	"strings"
 	"sync"
 	"syscall"
@@ -258,6 +259,7 @@ func (d *Daemon) gauges(srv *server.Server) {
 	})
 	number("segw_pool_used", "Inner addresses in use.", d.pool.Used)
 	number("segw_pool_size", "Inner addresses in the pool.", d.pool.Size)
+	number("go_goroutines", "Goroutines; one per session plus a few.", runtime.NumGoroutine)
 	flag("segw_dataplane_ready", "1 if the data plane works.", d.opt.Dataplane.Ready)
 	flag("segw_clock_synced", "1 if the system clock is synchronised.", clockSynced)
 	flag("segw_keylog_enabled", "1 if session keys are written to disk. Must be 0 in production.",

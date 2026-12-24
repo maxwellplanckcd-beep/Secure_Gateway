@@ -46,7 +46,7 @@ exit                                   # everything is gone
 | A3 to A7 | `internal/ike/sa` | one `Session` per HeNB: `init.go` (IKE_SA_INIT), `auth.go` (IKE_AUTH), `child.go` (rekeys, Deletes), `session.go` (message IDs, retransmission, timers, DPD), `ikesa.go` (keys, fragments), `ts.go` (traffic selectors) |
 | A4, A8 | `internal/auth`, `internal/auth/revoke` | certificate and identity checks, CRL, OCSP, deny list |
 | A5 | `internal/dataplane` | the interface; `fake` for tests, `dptest` checks any backend |
-| A5 | `internal/dataplane/xfrm` | kernel IPsec through netlink |
+| A6 | `internal/dataplane/xfrm` | kernel IPsec through netlink |
 | A5, A7 | `internal/pool`, `internal/registry` | inner addresses, one session per HeNB |
 | A9, E | `internal/config`, `internal/api`, `internal/metrics`, `internal/daemon` | everything around it |
 | A9 | `internal/ike/peer`, `cmd/ikepeer` | the misbehaving test HeNB |
@@ -156,7 +156,9 @@ go test ./internal/ike/sa -run xxx -fuzz FuzzPayloads -fuzztime 1h
 
 The lab tests use strongSwan 6.1 and libreswan 5.4 as HeNBs, with and without NAT, and cover the
 negative matrix of PLAN.md §12.3 (N1 to N20). Two of them test the test itself: a leak detector that
-never fires proves nothing.
+never fires proves nothing. The `keylog` suite lets `tshark` decrypt a capture with segwd's key log.
+
+Don't edit `lab/test-segwd.sh` while it runs: bash reads a script piece by piece.
 
 ## 7. Limits
 

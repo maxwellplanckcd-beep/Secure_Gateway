@@ -13,6 +13,7 @@
 #   libreswan nat|direct [HENB]   the same basics with libreswan as the HeNB
 #   scale                      200 HeNBs at once
 #   algorithms                 all proposals of the lab config with strongSwan
+#   keylog                     Wireshark decrypts with the keys that a keylog build writes
 #   soak [SECONDS]             a Child SA rekey every 3 s and an IKE SA rekey every 10 s under
 #                              traffic, default 300 s; not part of "all suites"
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -24,7 +25,7 @@ if (($# == 0)); then
 	mkdir "$LAB_BIN"
 	(cd "$REPO_DIR" && go build -o "$LAB_BIN" ./cmd/segwd ./cmd/segwctl ./cmd/labca ./cmd/ikepeer)
 	[[ -f $PKI_DIR/segw.crt ]] || (cd "$REPO_DIR" && go run ./cmd/mkpki -out "$PKI_DIR")
-	suites=("tunnel nat henb-0001" "tunnel direct henb-0002" security liveness revocation negative scale algorithms
+	suites=("tunnel nat henb-0001" "tunnel direct henb-0002" security liveness revocation negative scale algorithms keylog
 		"libreswan nat henb-0001" "libreswan direct henb-0002")
 	pids=()
 	for i in "${!suites[@]}"; do
@@ -162,27 +163,29 @@ tunnel() {
 	check "nothing gets through any more" not ping_core
 }
 
-# plain_on_wire SECONDS COMMAND...  prints packets with inner or core addresses that leave the
+# saw_nothing FILE  succeeds if tcpdump printed no packet. It ends its output with an empty
+# line; without that line it didn't run properly and its silence means nothing.
+saw_nothing() { [[ -s $1 && -z $(<"$1") ]] || { cat "$1"; return 1; }; }
+# plain_on_wire COMMAND...  records packets with inner or core addresses that leave the
 # SeGW unencrypted while the command runs
 plain_on_wire() {
-	in_ns nat tcpdump -Z root -lnni nat-out -Q in 'net 10.200.0.0/24 or net 172.16.0.0/24' >"$RUN_DIR/wire.txt" 2>/dev/null &
+	ip netns exec nat tcpdump -Z root --immediate-mode -lnni nat-out -Q in 'net 10.200.0.0/24 or net 172.16.0.0/24' >"$RUN_DIR/wire.txt" 2>/dev/null &
 	local dump=$!
 	sleep 0.5
 	"$@" >/dev/null 2>&1 || true
 	sleep 0.3
 	kill "$dump" && wait "$dump" 2>/dev/null || true
-	cat "$RUN_DIR/wire.txt"
 }
-no_leak() { [[ -z $(plain_on_wire "$@") ]] || { cat "$RUN_DIR/wire.txt"; return 1; }; }
+no_leak() { plain_on_wire "$@"; saw_nothing "$RUN_DIR/wire.txt"; }
 # not_in_core COMMAND...  succeeds if no ping reaches the core while the command runs
 not_in_core() {
-	in_ns core tcpdump -Z root -lnni c0 'icmp[icmptype] = icmp-echo and src net not 172.16.0.0/24' >"$RUN_DIR/core.txt" 2>/dev/null &
+	ip netns exec core tcpdump -Z root --immediate-mode -lnni c0 'icmp[icmptype] = icmp-echo and src net not 172.16.0.0/24' >"$RUN_DIR/core.txt" 2>/dev/null &
 	local dump=$!
 	sleep 0.5
 	"$@" >/dev/null 2>&1 || true
 	sleep 0.3
 	kill "$dump" && wait "$dump" 2>/dev/null || true
-	[[ ! -s $RUN_DIR/core.txt ]] || { cat "$RUN_DIR/core.txt"; return 1; }
+	saw_nothing "$RUN_DIR/core.txt"
 }
 
 security() {
@@ -357,6 +360,15 @@ negative() {
 		HENB=henb-expired; export HENB
 		'$LAB_DIR/strongswan/sswan.sh' henb stop; '$LAB_DIR/strongswan/sswan.sh' henb start
 		! '$LAB_DIR/strongswan/sswan.sh' henb up && grep -q AUTHENTICATION_FAILED $RUN_DIR/henb/charon.log"
+	# N1 again, with a real IKE implementation: strongSwan with a pre-shared key.
+	local conf="$RUN_DIR/henb/swanctl/swanctl.conf"
+	quiet swan stop
+	quiet swan start
+	sed -i -e '0,/auth = pubkey/s//auth = psk/' -e '0,/certs = .*/s///' "$conf"
+	printf 'secrets {\n ike-lab {\n  secret = "lab"\n }\n}\n' >>"$conf"
+	SWANCTL_DIR="$RUN_DIR/henb/swanctl" quiet vici --load-all
+	check "N1 strongSwan with a pre-shared key is refused" bash -c "! swanctl --uri unix://$RUN_DIR/henb.vici --initiate --child s1 && grep -q \"with pre-shared key\" $RUN_DIR/henb/charon.log && grep -q AUTHENTICATION_FAILED $RUN_DIR/henb/charon.log"
+	check "N1 counted" test "$(metric 'segw_ike_auth_total{result="psk_rejected"}')" -ge 2
 	quiet swan stop
 	quiet swan start
 	check "a good HeNB connects afterwards" swan up
@@ -389,7 +401,7 @@ negative() {
 }
 
 libreswan() {
-	export HENB=${2:-henb-0001}
+	export HENB=${2:-henb-0001} DPD=2s RETRANSMIT=200ms
 	local id=$HENB.vendor.test old
 	lsw() { timeout 20 "$LAB_DIR/libreswan/lswan.sh" "$@"; }
 	"$LAB_DIR/netns-up.sh" "${1:-nat}" >/dev/null
@@ -413,7 +425,19 @@ libreswan() {
 	check "the HeNB disconnects" lsw down
 	check "no session is left" soon sessions_are 0
 	check "no SA is left in the kernel" states_are 0
-	lsw stop
+
+	# The HeNB loses power, comes back, and then its IKE daemon hangs.
+	quiet lsw up
+	kill -9 "$(cat "$RUN_DIR/libreswan/pid")"
+	in_ns henb ip xfrm state flush
+	in_ns henb ip xfrm policy flush
+	quiet lsw start
+	check "N17 the restarted HeNB replaces its old session" lsw up
+	check "N17 one pair of SAs" states_are 2
+	check "N17 traffic" ping_core
+	kill -STOP "$(cat "$RUN_DIR/libreswan/pid")"
+	check "N18 the silent HeNB is removed" soon sessions_are 0
+	kill -9 "$(cat "$RUN_DIR/libreswan/pid")"
 }
 
 soak() {
@@ -424,7 +448,7 @@ soak() {
 	SWANCTL_DIR="$RUN_DIR/henb/swanctl" quiet vici --load-all
 	swan up >/dev/null
 	pid=$(cat "$RUN_DIR/segwd/pid")
-	usage() { echo "$(awk '/VmRSS/ {print $2}' "/proc/$pid/status") kB, $(ls "/proc/$pid/fd" | wc -l) files, $(awk '/Threads/ {print $2}' "/proc/$pid/status") threads"; }
+	usage() { echo "$(metric go_goroutines) goroutines, $(awk '/VmRSS/ {print $2}' "/proc/$pid/status") kB, $(ls "/proc/$pid/fd" | wc -l) files, $(awk '/Threads/ {print $2}' "/proc/$pid/status") threads"; }
 	sleep 10
 	before=$(usage)
 	in_ns henb ping -i0.05 -c "$((seconds * 20))" -W2 "$CORE_IP" >"$RUN_DIR/ping.out" || true
@@ -437,6 +461,8 @@ soak() {
 	check "no packet lost" grep -q ' 0% packet loss' "$RUN_DIR/ping.out"
 	check "still the first session" test "$(metric 'segw_ike_auth_total{result="ok"}')" = 1
 	check "no SAs pile up" bash -c "((\$(ip netns exec segw ip xfrm state | grep -c ^src) <= 4))"
+	check "no goroutines pile up" test "$(metric go_goroutines)" -le $((${before%% *} + 2))
+	before=${before#*, }
 	check "memory doesn't grow much" test "$(awk '/VmRSS/ {print $2}' "/proc/$pid/status")" -lt $((${before%% *} + 8000))
 }
 
@@ -475,15 +501,52 @@ algorithms() {
 		aes128-sha256-ecp256 aes128-sha256
 		aes128gcm16-prfsha256-modp2048-ecp256 aes256gcm16-aes128gcm16-ecp256
 	EOF
+	check "segwd asked for another group once (N12)" test "$(metric 'segw_ike_sa_init_total{result="invalid_ke"}')" = 1
+	sed -i 's/^\( *\)vips = /\1fragmentation = no\n&/' "$conf"
+	SWANCTL_DIR="$RUN_DIR/henb/swanctl" quiet vici --load-all
+	check "without IKE fragmentation" swan up
+	check "  no fragments were used" bash -c "! tail -40 $RUN_DIR/henb/charon.log | grep -q 'EF('"
+	check "  traffic" ping_core
+}
+
+# keylog: Wireshark must be able to decrypt IKE and ESP with what segwd writes.
+keylog() {
+	unset LAB_BIN # the usual binaries can't log keys
+	export KEYLOG=1
+	lab nat
+	ip netns exec segw tcpdump -Z root --immediate-mode -U -ni s-out -w "$RUN_DIR/keylog.pcap" 'udp or esp' 2>/dev/null &
+	local dump=$! args=() line
+	sleep 0.5
+	swan up >/dev/null
+	quiet ping_core
+	vici --rekey --ike henb >/dev/null
+	sleep 0.5
+	vici --rekey --child s1 >/dev/null
+	quiet ping_core
+	sleep 0.5
+	kill "$dump" && wait "$dump" || true
+	while read -r line; do args+=(-o "uat:ikev2_decryption_table:$line"); done <"$RUN_DIR/segwd/keys/ikev2_decryption_table"
+	while read -r line; do args+=(-o "uat:esp_sa:$line"); done <"$RUN_DIR/segwd/keys/esp_sa"
+	# frames FILTER  counts the captured packets that match after decryption
+	frames() {
+		tshark -r - -o esp.enable_encryption_decode:TRUE -o esp.enable_authentication_check:TRUE "${args[@]}" \
+			-Y "$1" -T fields -e frame.number <"$RUN_DIR/keylog.pcap" 2>"$RUN_DIR/tshark.err" | wc -l
+	}
+	check "tshark reads the certificates in IKE_AUTH" test "$(frames 'isakmp.exchangetype == 35 && isakmp.cert.data')" -ge 2
+	check "tshark decrypts both rekeys, the second one with the keys of the new IKE SA" test "$(frames 'isakmp.exchangetype == 36 && isakmp.nonce')" = 4
+	check "tshark finds six pings and six answers inside ESP" test "$(frames 'esp && icmp.type == 8') $(frames 'esp && icmp.type == 0')" = "6 6"
+	check "every ESP packet is authentic" test "$(frames esp) $(frames 'esp.icv_good == 1')" = "12 12"
+	check "the metric warns" test "$(metric segw_keylog_enabled)" = 1
+	unset KEYLOG
 }
 
 mkdir -p "$RUN_DIR"
 trap 'echo "FAIL  the script stopped in line $LINENO: $BASH_COMMAND"' ERR
 set -E
 case $suite in
-tunnel | security | liveness | revocation | negative | scale | algorithms | libreswan | soak) "$suite" "$@" ;;
+tunnel | security | liveness | revocation | negative | scale | algorithms | libreswan | keylog | soak) "$suite" "$@" ;;
 *)
-	sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//' >&2
+	sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//' >&2
 	exit 2
 	;;
 esac
