@@ -115,19 +115,52 @@ func DecodePayloads(first PayloadType, b []byte) ([]Payload, error) {
 // EncodePayloads serializes ps and returns the type of the first payload (for the header,
 // or for the Next Payload field of an SK payload in Phase A4) and the bytes.
 func EncodePayloads(ps []Payload) (PayloadType, []byte, error) {
-	// TODO(A2-2): for each payload p at index i:
-	//
-	//  1. Remember start := len(b), append 4 placeholder bytes for the generic header, then
-	//     b, err = p.marshalBody(b).
-	//  2. Work out the Next Payload value: the Type() of ps[i+1], or PayloadNone for the
-	//     last payload. Exception: *Encrypted and *EncryptedFragment use their FirstInner,
-	//     and must be the last payload (return an error if they are not).
-	//  3. Fill the generic header at b[start:]: Next Payload, the critical bit (only for an
-	//     *Unknown with Critical set; 0x80 in byte 1), and the length len(b)-start. A
-	//     payload longer than 0xFFFF bytes cannot be encoded: ErrBadLength.
-	//
-	// The first payload type is ps[0].Type(), or PayloadNone if ps is empty.
-	return PayloadNone, nil, fmt.Errorf("TODO(A2-2): EncodePayloads")
+	if len(ps) == 0 {
+		return PayloadNone, nil, nil
+	}
+	var b []byte
+	for i, p := range ps {
+		// Leave a gap for the generic header, then write the body after it.
+		start := len(b)
+		b = append(b, 0, 0, 0, 0)
+		var err error
+		b, err = p.marshalBody(b[:])
+		if err != nil {
+			return PayloadNone, nil, fmt.Errorf("%v payload: %w", p.Type(), err)
+		}
+
+		// Which payload comes after this one?
+		last := i == len(ps)-1
+		next := PayloadNone
+		if !last {
+			next = ps[i+1].Type()
+		}
+
+		switch q := p.(type) {
+		case *Encrypted:
+			if !last {
+				return PayloadNone, nil, fmt.Errorf("ike: %v payload must be last", p.Type())
+			}
+			next = q.FirstInner
+		case *EncryptedFragment:
+			if !last {
+				return PayloadNone, nil, fmt.Errorf("ike: %v payload must be last", p.Type())
+			}
+			next = q.FirstInner
+		case *Unknown:
+			if q.Critical {
+				b[start+1] = 0x80
+			}
+		}
+		// Now the length is known: fill in the gap.
+		l := len(b) - start
+		if l > 0xFFFF {
+			return PayloadNone, nil, fmt.Errorf("%w: %v payload length is %d, maximum is %d", ErrBadLength, p.Type(), l, 0xFFFF)
+		}
+		b[start] = byte(next)
+		binary.BigEndian.PutUint16(b[start+2:], uint16(l))
+	}
+	return ps[0].Type(), b, nil
 }
 
 // newPayload returns an empty payload of type t, ready for decodeBody.
