@@ -29,7 +29,7 @@ unset http_proxy https_proxy all_proxy no_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY
 need_root() {
 	if [[ $EUID -ne 0 ]]; then
 		local keep=() v
-		for v in HENB HENB_ID LAB_PKI LAB_OUT LAB_BIN REVOCATION REFRESH DPD RETRANSMIT REAUTH KEYLOG; do
+		for v in HENB HENB_ID LAB_PKI LAB_OUT LAB_BIN REVOCATION REFRESH DPD RETRANSMIT REAUTH INIT_RATE KEYLOG; do
 			[[ -n ${!v:-} ]] && keep+=("$v=${!v}")
 		done
 		exec sudo -- env "${keep[@]}" "$0" "$@"

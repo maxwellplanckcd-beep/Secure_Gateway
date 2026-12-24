@@ -2,6 +2,7 @@ package sa
 
 import (
 	"net/netip"
+	"slices"
 
 	"github.com/maxwellplanckcd-beep/Secure_Gateway/internal/ike/message"
 )
@@ -45,7 +46,7 @@ func narrow(offerI, offerR []message.TrafficSelector, inner netip.Addr, core []n
 			if s.EndAddr.Compare(to) < 0 {
 				to = s.EndAddr
 			}
-			if from.Compare(to) <= 0 {
+			if from.Compare(to) <= 0 && !slices.Contains(tsr, tsRange(from, to)) {
 				tsr = append(tsr, tsRange(from, to))
 			}
 		}

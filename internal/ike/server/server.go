@@ -152,8 +152,9 @@ func (s *Server) read(ctx context.Context, c *net.UDPConn, natt bool) {
 		if errors.Is(err, net.ErrClosed) {
 			return
 		}
-		if err != nil {
-			continue // for example an ICMP error for an earlier packet
+		if err != nil { // for example an ICMP error for an earlier packet
+			time.Sleep(time.Millisecond) // don't spin if the error stays
+			continue
 		}
 		b := buf[:n]
 		if natt {

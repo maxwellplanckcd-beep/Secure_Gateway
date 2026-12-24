@@ -161,8 +161,10 @@ func (s *Session) handleInit(p Packet) bool {
 }
 
 // refuse answers IKE_SA_INIT with a single notification. The responder SPI is zero, because
-// there is no SA.
+// there is no SA. The server must forget the session before the answer leaves: the HeNB may
+// try again at once with the same SPI, and that is a new request, not a retransmission.
 func (s *Session) refuse(h message.Header, p Packet, n *message.Notify) {
+	s.tr.Remove(s)
 	b, err := (&message.Message{
 		Header: message.Header{SPIi: h.SPIi, Version: 0x20, Exchange: message.ExchangeIKESAInit,
 			Flags: message.FlagResponse, MessageID: 0},

@@ -5,17 +5,21 @@
 //	ikepeer -pki lab/pki all            run every case; exit code 1 if one fails
 //	ikepeer -pki lab/pki N7 N10         run some of them
 //	ikepeer -pki lab/pki flood          IKE_SA_INIT flood (see -rate, -time)
+//	ikepeer -pki lab/pki many           connect many HeNBs at once (see -n)
 package main
 
 import (
 	"context"
 	"crypto"
+	"crypto/ecdsa"
+	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/x509"
 	"encoding/pem"
 	"errors"
 	"flag"
 	"fmt"
+	"math/big"
 	"net/netip"
 	"os"
 	"path/filepath"
@@ -204,11 +208,89 @@ func (l lab) flood(rate int, d time.Duration) error {
 	return nil
 }
 
+// many connects n HeNBs, each with its own certificate, checks that all inner addresses
+// differ, rekeys every Child SA, and disconnects.
+func (l lab) many(n int) error {
+	ca, err := x509.ParseCertificate(l.pem("vendor-int.crt"))
+	if err != nil {
+		return err
+	}
+	caKey, clients := l.key("vendor-int"), make([]*peer.Client, n)
+	for i := range clients {
+		key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+		if err != nil {
+			return err
+		}
+		name := fmt.Sprintf("many-%04d.vendor.test", i)
+		der, err := x509.CreateCertificate(rand.Reader, &x509.Certificate{
+			SerialNumber: big.NewInt(int64(1_000_000 + i)), DNSNames: []string{name}, KeyUsage: x509.KeyUsageDigitalSignature,
+			NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour),
+		}, ca, key.Public(), caKey)
+		if err != nil {
+			return err
+		}
+		c := good(l)
+		c.Identity, c.Key, c.Certs, c.Timeout = name, key, [][]byte{der, ca.Raw}, 20*time.Second
+		if clients[i], err = peer.New(c); err != nil {
+			return err
+		}
+		defer clients[i].Close()
+	}
+	all := func(what string, f func(*peer.Client) error) error {
+		begin, slots, errs := time.Now(), make(chan struct{}, 32), make(chan error, n)
+		for _, c := range clients {
+			go func() {
+				slots <- struct{}{}
+				err := f(c)
+				<-slots
+				errs <- err
+			}()
+		}
+		failed := 0
+		for range n {
+			if err := <-errs; err != nil {
+				failed++
+				if failed <= 3 {
+					fmt.Printf("%s: %v\n", what, err)
+				}
+			}
+		}
+		d := time.Since(begin)
+		fmt.Printf("%s: %d of %d in %v, %.0f per second\n", what, n-failed, n, d.Round(time.Millisecond), float64(n)/d.Seconds())
+		if failed > 0 {
+			return fmt.Errorf("%s: %d failed", what, failed)
+		}
+		return nil
+	}
+	ctx := context.Background()
+	if err := all("connect", func(c *peer.Client) error { return c.Connect(ctx) }); err != nil {
+		return err
+	}
+	seen := map[netip.Addr]bool{}
+	for _, c := range clients {
+		seen[c.Inner] = true
+	}
+	if len(seen) != n {
+		return fmt.Errorf("only %d different inner addresses", len(seen))
+	}
+	return errors.Join(
+		all("rekey", func(c *peer.Client) error {
+			old := c.Child.In
+			if err := c.RekeyChild(ctx, message.KEECP256); err != nil {
+				return err
+			}
+			_, err := c.DeleteChild(ctx, old)
+			return err
+		}),
+		all("disconnect", func(c *peer.Client) error { return c.Delete(ctx) }))
+}
+
 func main() {
 	var l lab
 	flag.StringVar(&l.pki, "pki", "lab/pki", "folder made by cmd/mkpki")
 	server := flag.String("server", "198.51.100.1", "address of the SeGW")
 	rate := flag.Int("rate", 5000, "flood: requests per second")
+	n := flag.Int("n", 200, "many: number of HeNBs")
 	d := flag.Duration("time", 5*time.Second, "flood: duration")
 	flag.Parse()
 	var err error
@@ -222,6 +304,12 @@ func main() {
 	}
 	if args[0] == "flood" {
 		if err := l.flood(*rate, *d); err != nil {
+			fatal(err)
+		}
+		return
+	}
+	if args[0] == "many" {
+		if err := l.many(*n); err != nil {
 			fatal(err)
 		}
 		return

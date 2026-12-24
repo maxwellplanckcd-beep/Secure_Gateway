@@ -10,6 +10,7 @@
 #   liveness                   new NAT port, dead HeNB, restarted HeNB, shutdown (N17, N18)
 #   revocation                 CRL and OCSP (N8, N9)
 #   negative                   everything ikepeer can do wrong (N1-N13), flood (N19)
+#   scale                      200 HeNBs at once
 #   algorithms                 all proposals of the lab config with strongSwan
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
@@ -20,7 +21,7 @@ if (($# == 0)); then
 	mkdir "$LAB_BIN"
 	(cd "$REPO_DIR" && go build -o "$LAB_BIN" ./cmd/segwd ./cmd/segwctl ./cmd/labca ./cmd/ikepeer)
 	[[ -f $PKI_DIR/segw.crt ]] || (cd "$REPO_DIR" && go run ./cmd/mkpki -out "$PKI_DIR")
-	suites=("tunnel nat henb-0001" "tunnel direct henb-0002" security liveness revocation negative algorithms)
+	suites=("tunnel nat henb-0001" "tunnel direct henb-0002" security liveness revocation negative scale algorithms)
 	pids=()
 	for i in "${!suites[@]}"; do
 		# shellcheck disable=SC2086 # the words of a suite are separate arguments
@@ -383,6 +384,23 @@ negative() {
 	check "traffic" ping_core
 }
 
+scale() {
+	export HENB=henb-0002 INIT_RATE=1000
+	lab nat
+	lab_build ikepeer "$RUN_DIR/bin" ''
+	swan up >/dev/null
+	in_ns henb ping -i0.05 -c200 -W2 "$CORE_IP" >"$RUN_DIR/ping.out" &
+	local ping=$!
+	check "200 HeNBs connect, rekey and disconnect" in_ns henb "$RUN_DIR/bin/ikepeer" -pki "$PKI_DIR" -n 200 many
+	cat "$RUN_DIR/check.out"
+	check "all 201 were connected" test "$(metric 'segw_ike_auth_total{result="ok"}')" = 201
+	check "one session is left" soon sessions_are 1
+	check "one pair of SAs is left" states_are 2
+	check "no policy of the others is left" bash -c "[[ \$(ip netns exec segw ip xfrm policy | grep -c 'priority 1000 ') == 3 ]]"
+	wait "$ping" || true
+	check "no packet lost in the first tunnel" grep -q ' 0% packet loss' "$RUN_DIR/ping.out"
+}
+
 algorithms() {
 	lab nat
 	local conf="$RUN_DIR/henb/swanctl/swanctl.conf" ike esp
@@ -407,9 +425,9 @@ mkdir -p "$RUN_DIR"
 trap 'echo "FAIL  the script stopped in line $LINENO: $BASH_COMMAND"' ERR
 set -E
 case $suite in
-tunnel | security | liveness | revocation | negative | algorithms) "$suite" "$@" ;;
+tunnel | security | liveness | revocation | negative | scale | algorithms) "$suite" "$@" ;;
 *)
-	sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' >&2
+	sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//' >&2
 	exit 2
 	;;
 esac

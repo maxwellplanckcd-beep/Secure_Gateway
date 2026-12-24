@@ -12,6 +12,7 @@
                   "crl_urls": ["http://172.16.0.2:8080/vendor-int.crl", "http://172.16.0.2:8080/vendor-root.crl"],
                   "ocsp_url": "http://172.16.0.2:8080/ocsp", "http_timeout": "2s", "refresh": "@REFRESH@" },
   "timers":     { "dpd_delay": "@DPD@", "retransmit_timeout": "@RETRANSMIT@" },
+  "dos":        { "init_rate": @INIT_RATE@ },
   "lifetimes":  { "reauth": "@REAUTH@" },
   "api":        { "listen": "unix:@RUN@/api.sock" },
   "log":        { "level": "debug", "keylog_file": "@KEYLOG@" }
