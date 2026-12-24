@@ -93,6 +93,27 @@ tshark -r testdata/ref/nat-rsa.pcapng -V -Y 'frame.number >= 3 && frame.number <
 Captures taken on the SeGW show every inbound tunnel packet twice: once as ESP, and once as the
 decrypted inner packet, which the Linux kernel re-injects on the interface it arrived on.
 
+## segwd instead of the reference SeGW
+
+`lab/segwd.sh` runs this repository's own SeGW in the namespace `segw`, and `lab/test-segwd.sh` tests
+it. With `lab/rootless.sh` in front, neither needs root:
+
+```bash
+lab/test-segwd.sh                                       # all suites, about 40 seconds
+lab/rootless.sh lab/test-segwd.sh security              # one suite
+lab/rootless.sh bash                                    # a shell, to use the scripts below by hand
+```
+
+| Script | Does |
+|---|---|
+| `segwd.sh start \| stop \| kill \| ctl … \| log` | build and run segwd; `ctl` is `segwctl` |
+| `labca.sh start \| stop \| revoke NAME \| unrevoke NAME` | CRL and OCSP server in the core; start segwd with `REVOCATION=both` |
+| `libreswan/lswan.sh start \| up \| rekey \| rekey-ike \| down \| stop` | libreswan as the HeNB |
+| `nft/segw-k.nft` | the packet filter `segwd.sh` loads |
+
+`cmd/ikepeer` sends what strongSwan refuses to send: `lab/ns henb go run ./cmd/ikepeer list` shows the
+cases. More about segwd: [docs/segwd-xfrm.md](../docs/segwd-xfrm.md).
+
 ## Other HeNB certificates
 
 `HENB` picks the HeNB certificate (default `henb-0001`); `HENB_ID` overrides its IKE identity
@@ -106,7 +127,7 @@ lab/strongswan/sswan.sh henb up
 ```
 
 strongSwan refuses to build some invalid messages itself, for example an identity that its own
-certificate doesn't contain. `cmd/ikepeer` (Phase A9) covers those.
+certificate doesn't contain. `cmd/ikepeer` covers those.
 
 ## Useful commands
 

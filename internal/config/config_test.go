@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -107,5 +108,18 @@ func TestLoadCredentials(t *testing.T) {
 	c.Identity.Cert, c.Identity.Key, c.Trust.HeNBCAs = crt, key, []string{rootCrt}
 	if _, err := c.LoadCredentials(time.Now().Add(100 * 24 * time.Hour)); err == nil {
 		t.Error("accepted an expired certificate")
+	}
+}
+
+// TestExample keeps deploy/segwd.json in step with the code, defaults included.
+func TestExample(t *testing.T) {
+	c, err := Load("../../deploy/segwd.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := Default()
+	if !reflect.DeepEqual(c.Timers, d.Timers) || !reflect.DeepEqual(c.DoS, d.DoS) || !reflect.DeepEqual(c.Lifetimes, d.Lifetimes) ||
+		!reflect.DeepEqual(c.Proposals, d.Proposals) {
+		t.Error("the example shows other values than the defaults")
 	}
 }

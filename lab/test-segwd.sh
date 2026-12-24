@@ -13,6 +13,8 @@
 #   libreswan nat|direct [HENB]   the same basics with libreswan as the HeNB
 #   scale                      200 HeNBs at once
 #   algorithms                 all proposals of the lab config with strongSwan
+#   soak [SECONDS]             a Child SA rekey every 3 s and an IKE SA rekey every 10 s under
+#                              traffic, default 300 s; not part of "all suites"
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 if (($# == 0)); then
@@ -414,6 +416,30 @@ libreswan() {
 	lsw stop
 }
 
+soak() {
+	local seconds=${1:-300} conf="$RUN_DIR/henb/swanctl/swanctl.conf" pid before after
+	lab nat
+	sed -i -e 's/^\( *\)proposals = /\1rekey_time = 10s\n\1over_time = 5s\n\1rand_time = 1s\n&/' \
+		-e 's/^\( *\)esp_proposals = /\1rekey_time = 3s\n\1life_time = 8s\n\1rand_time = 1s\n&/' "$conf"
+	SWANCTL_DIR="$RUN_DIR/henb/swanctl" quiet vici --load-all
+	swan up >/dev/null
+	pid=$(cat "$RUN_DIR/segwd/pid")
+	usage() { echo "$(awk '/VmRSS/ {print $2}' "/proc/$pid/status") kB, $(ls "/proc/$pid/fd" | wc -l) files, $(awk '/Threads/ {print $2}' "/proc/$pid/status") threads"; }
+	sleep 10
+	before=$(usage)
+	in_ns henb ping -i0.05 -c "$((seconds * 20))" -W2 "$CORE_IP" >"$RUN_DIR/ping.out" || true
+	after=$(usage)
+	echo "      rekeys: $(metric 'segw_rekey_total{type="child"}') child, $(metric 'segw_rekey_total{type="ike"}') IKE"
+	echo "      segwd before: $before"
+	echo "      segwd after:  $after"
+	tail -2 "$RUN_DIR/ping.out" | sed 's/^/      /'
+	check "many rekeys" test "$(metric 'segw_rekey_total{type="child"}')" -ge $((seconds / 5))
+	check "no packet lost" grep -q ' 0% packet loss' "$RUN_DIR/ping.out"
+	check "still the first session" test "$(metric 'segw_ike_auth_total{result="ok"}')" = 1
+	check "no SAs pile up" bash -c "((\$(ip netns exec segw ip xfrm state | grep -c ^src) <= 4))"
+	check "memory doesn't grow much" test "$(awk '/VmRSS/ {print $2}' "/proc/$pid/status")" -lt $((${before%% *} + 8000))
+}
+
 scale() {
 	export HENB=henb-0002 INIT_RATE=1000
 	lab nat
@@ -455,9 +481,9 @@ mkdir -p "$RUN_DIR"
 trap 'echo "FAIL  the script stopped in line $LINENO: $BASH_COMMAND"' ERR
 set -E
 case $suite in
-tunnel | security | liveness | revocation | negative | scale | algorithms | libreswan) "$suite" "$@" ;;
+tunnel | security | liveness | revocation | negative | scale | algorithms | libreswan | soak) "$suite" "$@" ;;
 *)
-	sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//' >&2
+	sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//' >&2
 	exit 2
 	;;
 esac

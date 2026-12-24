@@ -5,7 +5,7 @@
 # Usage (from anywhere inside the repository):
 #   scripts/check.sh
 #   SKIP_VULN=1 scripts/check.sh   # skip govulncheck, which needs network access
-#   LAB=1 scripts/check.sh         # also run the lab tests with strongSwan and libreswan (40 s)
+#   LAB=1 scripts/check.sh         # also run the lab tests with strongSwan and libreswan
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
