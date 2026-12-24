@@ -5,6 +5,7 @@
 # Usage (from anywhere inside the repository):
 #   scripts/check.sh
 #   SKIP_VULN=1 scripts/check.sh   # skip govulncheck, which needs network access
+#   LAB=1 scripts/check.sh         # also run the lab tests with strongSwan and libreswan (40 s)
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -53,6 +54,18 @@ echo ok
 
 step "go test -race"
 go test -race ./...
+
+step "kernel IPsec tests (in a private network namespace)"
+unshare -Urn env SEGW_XFRM_TEST=1 go test -race -count=1 ./internal/dataplane/xfrm
+
+step "build with -tags keylog"
+go vet -tags keylog ./...
+echo ok
+
+if [[ "${LAB:-0}" == 1 ]]; then
+	step "lab tests"
+	lab/test-segwd.sh
+fi
 
 if [[ "${SKIP_VULN:-0}" == 1 ]]; then
 	step "govulncheck (skipped: SKIP_VULN=1)"

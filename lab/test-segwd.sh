@@ -10,6 +10,7 @@
 #   liveness                   new NAT port, dead HeNB, restarted HeNB, shutdown (N17, N18)
 #   revocation                 CRL and OCSP (N8, N9)
 #   negative                   everything ikepeer can do wrong (N1-N13), flood (N19)
+#   libreswan nat|direct [HENB]   the same basics with libreswan as the HeNB
 #   scale                      200 HeNBs at once
 #   algorithms                 all proposals of the lab config with strongSwan
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -21,7 +22,8 @@ if (($# == 0)); then
 	mkdir "$LAB_BIN"
 	(cd "$REPO_DIR" && go build -o "$LAB_BIN" ./cmd/segwd ./cmd/segwctl ./cmd/labca ./cmd/ikepeer)
 	[[ -f $PKI_DIR/segw.crt ]] || (cd "$REPO_DIR" && go run ./cmd/mkpki -out "$PKI_DIR")
-	suites=("tunnel nat henb-0001" "tunnel direct henb-0002" security liveness revocation negative scale algorithms)
+	suites=("tunnel nat henb-0001" "tunnel direct henb-0002" security liveness revocation negative scale algorithms
+		"libreswan nat henb-0001" "libreswan direct henb-0002")
 	pids=()
 	for i in "${!suites[@]}"; do
 		# shellcheck disable=SC2086 # the words of a suite are separate arguments
@@ -89,7 +91,7 @@ xfrm_stat() { in_ns segw cat /proc/net/xfrm_stat | awk -v m="$1" '$1 == m {print
 grew() { (($(xfrm_stat "$1") > $2)) || { in_ns segw cat /proc/net/xfrm_stat | grep -v '\s0$'; return 1; }; }
 
 finish() {
-	quiet swan stop || true
+	[[ $suite == libreswan ]] || quiet swan stop || true
 	quiet segwd stop || true
 	if grep -q panic "$RUN_DIR/segwd/segwd.log"; then
 		echo "FAIL  segwd panicked"
@@ -384,6 +386,34 @@ negative() {
 	check "traffic" ping_core
 }
 
+libreswan() {
+	export HENB=${2:-henb-0001}
+	local id=$HENB.vendor.test old
+	lsw() { timeout 20 "$LAB_DIR/libreswan/lswan.sh" "$@"; }
+	"$LAB_DIR/netns-up.sh" "${1:-nat}" >/dev/null
+	segwd start >/dev/null
+	lsw start >/dev/null 2>&1
+	check "libreswan ($HENB, ${1:-nat}) connects" lsw up
+	check "one session" sessions_are 1
+	check "traffic from the HeNB to the core" ping_core
+	check "traffic from the core to the HeNB" ping_henb
+	in_ns henb ping -i0.02 -c200 -W2 "$CORE_IP" >"$RUN_DIR/ping.out" &
+	local ping=$!
+	old=$(spi_in "$id")
+	check "Child SA rekey" lsw rekey
+	check "the Child SA is new" soon test "$(spi_in "$id")" != "$old"
+	check "IKE SA rekey" lsw rekey-ike
+	check "Child SA rekey under the new IKE SA" lsw rekey
+	wait "$ping" || true
+	check "no packet lost during three rekeys" grep -q ' 0% packet loss' "$RUN_DIR/ping.out"
+	check "rekeys counted" test "$(metric 'segw_rekey_total{type="ike"}')$(metric 'segw_rekey_total{type="child"}')" = 12
+	check "only the newest SAs are left" soon states_are 2
+	check "the HeNB disconnects" lsw down
+	check "no session is left" soon sessions_are 0
+	check "no SA is left in the kernel" states_are 0
+	lsw stop
+}
+
 scale() {
 	export HENB=henb-0002 INIT_RATE=1000
 	lab nat
@@ -425,9 +455,9 @@ mkdir -p "$RUN_DIR"
 trap 'echo "FAIL  the script stopped in line $LINENO: $BASH_COMMAND"' ERR
 set -E
 case $suite in
-tunnel | security | liveness | revocation | negative | scale | algorithms) "$suite" "$@" ;;
+tunnel | security | liveness | revocation | negative | scale | algorithms | libreswan) "$suite" "$@" ;;
 *)
-	sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//' >&2
+	sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//' >&2
 	exit 2
 	;;
 esac

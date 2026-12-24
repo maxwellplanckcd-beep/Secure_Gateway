@@ -18,7 +18,7 @@ start)
 	kill -0 "$(cat "$rt/pid")" || { cat "$rt/labca.log" >&2; exit 1; }
 	echo "labca is running; log: $rt/labca.log"
 	;;
-stop) [[ -f $rt/pid ]] && kill "$(cat "$rt/pid")" 2>/dev/null; rm -f "$rt/pid" ;;
+stop) [[ -f $rt/pid ]] && kill "$(cat "$rt/pid")" 2>/dev/null || true; rm -f "$rt/pid" ;;
 revoke) echo "${2:?name of a certificate}" >>"$rt/revoked.txt" ;;
 unrevoke) sed -i "/^${2:?name of a certificate}\$/d" "$rt/revoked.txt" ;;
 *) sed -n '2,5p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
