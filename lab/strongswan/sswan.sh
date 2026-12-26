@@ -11,7 +11,8 @@
 #   stop           stop charon
 #
 # The henb role uses the certificate henb-0001 by default. Pick another one with HENB, and
-# override the IKE identity with HENB_ID (default: $HENB.vendor.test):
+# override the IKE identity with HENB_ID (default: $HENB.vendor.test), and the expected identity
+# of the SeGW with SEGW_ID (default: segw.operator.test):
 #   HENB=henb-0002 lab/strongswan/sswan.sh henb start
 #
 # Isolation: charon runs in the namespace of the same name, with a private, empty
@@ -84,7 +85,7 @@ start() {
 	# every folder swanctl looks in, so it does not warn about the ones the lab leaves empty
 	mkdir -p "$rt"/swanctl/{x509,x509ca,x509ocsp,x509aa,x509ac,x509crl,pubkey,private,rsa,ecdsa,pkcs8,pkcs12}
 	cp "$conf_dir/strongswan.conf" "$rt/strongswan.conf"
-	sed -e "s/@HENB@/$henb/g" -e "s/@HENB_ID@/$henb_id/g" \
+	sed -e "s/@HENB@/$henb/g" -e "s/@HENB_ID@/$henb_id/g" -e "s/@SEGW_ID@/${SEGW_ID:-segw.operator.test}/g" \
 		"$conf_dir/swanctl.conf" >"$rt/swanctl/swanctl.conf"
 	install_creds
 

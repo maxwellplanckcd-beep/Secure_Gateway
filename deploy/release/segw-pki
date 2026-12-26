@@ -4,8 +4,10 @@
 #
 # Usage: segw-pki [-d FOLDER] COMMAND        (FOLDER is ./pki unless given)
 #   init                      make the two CAs; asks for a password that protects their keys
-#   segw NAME                 certificate for the SeGW, for example: segw segw.example.net
+#   segw ADDRESS|NAME ...     certificate for the SeGW: the fixed IP address or the domain name that
+#                             the HeNBs connect to, for example: segw 198.51.100.1
 #   henb NAME [rsa|ecdsa]     key and certificate for a HeNB, for example: henb 0001.henb.example.net
+#                             (always a name, never an address; it doesn't have to exist in DNS)
 #   list                      all certificates and when they expire
 #
 # For scripts: SEGW_PKI_PASS holds the password, DAYS the validity (default: 825 for the SeGW,
@@ -13,7 +15,7 @@
 set -euo pipefail
 umask 077
 
-usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+usage() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 die() { echo "segw-pki: $*" >&2; exit 1; }
 
 dir=pki
@@ -44,30 +46,43 @@ new_ca() {
 	)
 }
 
-# issue CA NAME KEYTYPE DAYS FOLDER  makes FOLDER/NAME.key and FOLDER/NAME.crt
+is_address() {
+	local n
+	[[ $1 =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]] || return 1
+	for n in "${BASH_REMATCH[@]:1}"; do ((10#$n <= 255)) || return 1; done
+}
+is_name() { # not something like 300.1.2.3 either: the last part of a domain name has a letter
+	[[ $1 =~ ^[a-z0-9]([a-z0-9.-]{0,61})[a-z0-9]$ && $1 == *.* && ${1##*.} == *[a-z]* ]]
+}
+
+# issue CA FILE KEYTYPE DAYS FOLDER ADDRESS|NAME ...  makes FOLDER/FILE.key and FOLDER/FILE.crt
 issue() {
-	local ca=$1 name=$2 type=$3 days=$4 out=$5 key=(-algorithm RSA -pkeyopt rsa_keygen_bits:2048)
+	local ca=$1 file=$2 type=$3 days=$4 out=$5 san='' n key=(-algorithm RSA -pkeyopt rsa_keygen_bits:2048)
+	shift 5
 	[[ $type == ecdsa ]] && key=(-algorithm EC -pkeyopt ec_paramgen_curve:P-256)
-	[[ $name =~ ^[a-z0-9]([a-z0-9.-]{0,61})[a-z0-9]$ && $name == *.* ]] ||
-		die "'$name' is not a usable name: at most 63 lower-case letters, digits, dots and dashes, with at least one dot"
+	for n in "$@"; do
+		if is_address "$n"; then san+=,IP:$n; elif is_name "$n"; then san+=,DNS:$n; else
+			die "'$n' is neither an IPv4 address nor a usable name: at most 63 lower-case letters, digits, dots and dashes, with at least one dot"
+		fi
+	done
 	[[ -f $dir/ca/$ca.key ]] || die "no CA in $dir; run: segw-pki init"
-	[[ ! -e $out/$name.crt ]] || die "$out/$name.crt exists already; move it away to make a new one"
+	[[ ! -e $out/$file.crt ]] || die "$out/$file.crt exists already; move it away to make a new one"
 	ask_password
 	mkdir -p "$out"
 	new=$out/.new # not local: the trap runs after this function
 	trap 'rm -rf "$new"' EXIT
 	mkdir "$new"
 	openssl genpkey "${key[@]}" -out "$new/key" 2>/dev/null
-	openssl req -new -key "$new/key" -subj "/CN=$name" -out "$new/csr"
-	printf 'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nsubjectAltName=DNS:%s\n' "$name" >"$new/ext"
+	openssl req -new -key "$new/key" -subj "/CN=$1" -out "$new/csr"
+	printf 'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nsubjectAltName=%s\n' "${san#,}" >"$new/ext"
 	printf 'subjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid:always\n' >>"$new/ext"
 	openssl x509 -req -in "$new/csr" -CA "$dir/ca/$ca.crt" -CAkey "$dir/ca/$ca.key" -passin env:pass -sha256 \
 		-set_serial "0x$(openssl rand -hex 16 | sed 's/^./4/')" -days "$days" -extfile "$new/ext" -out "$new/crt" 2>/dev/null ||
 		die "signing failed; is the password right?"
 	openssl verify -CAfile "$dir/ca/$ca.crt" "$new/crt" >/dev/null
-	mv "$new/key" "$out/$name.key"
-	mv "$new/crt" "$out/$name.crt"
-	chmod 644 "$out/$name.crt"
+	mv "$new/key" "$out/$file.key"
+	mv "$new/crt" "$out/$file.crt"
+	chmod 644 "$out/$file.crt"
 }
 
 case ${1:-} in
@@ -81,16 +96,20 @@ init)
 	echo "Made two CAs in $dir/ca. Back that folder up and keep it away from the SeGW."
 	;;
 segw)
-	name=${2:?name of the SeGW}
-	issue segw-ca "$name" rsa "${DAYS:-825}" "$dir/segw"
+	shift
+	(($#)) || usage
+	issue segw-ca segw rsa "${DAYS:-825}" "$dir/segw" "$@"
 	cp "$dir/ca/henb-ca.crt" "$dir/segw/"
-	echo "For the SeGW, in $dir/segw: $name.crt, $name.key, henb-ca.crt"
+	echo "For the SeGW ($*), in $dir/segw: segw.crt, segw.key, henb-ca.crt"
 	;;
 henb)
 	name=${2:?name of the HeNB} type=${3:-rsa}
 	[[ $type == rsa || $type == ecdsa ]] || usage
 	out=$dir/henb/$name
-	issue henb-ca "$name" "$type" "${DAYS:-3650}" "$out"
+	is_address "$name" && die "a HeNB is identified by a name, not an address (TS 33.320 §5.2), for example 0001.henb.example.net; the name doesn't have to exist in DNS"
+	issue henb-ca "$name" "$type" "${DAYS:-3650}" "$out" "$name"
+	segw='the address or name you gave to "segw-pki segw"'
+	[[ -f $dir/segw/segw.crt ]] && segw=$(openssl x509 -in "$dir/segw/segw.crt" -noout -subject | sed 's/.*CN *= *//')
 	cp "$dir/ca/segw-ca.crt" "$out/"
 	openssl pkey -in "$out/$name.key" -traditional -out "$out/$name.old-format.key"
 	p12=$(openssl rand -hex 8)
@@ -104,8 +123,12 @@ henb)
 
 		If the HeNB wants one file with everything: $name.p12, password $p12
 
-		Settings on the HeNB: IKEv2 with certificates, its own identity (FQDN) $name,
-		request an inner address from the SeGW, and the correct date and time.
+		Settings on the HeNB:
+		- IKEv2 with certificates
+		- its own identity (type FQDN): $name
+		- the SeGW's address and identity: $segw
+		- request an inner address from the SeGW
+		- the correct date and time
 
 		Delete this folder once the HeNB works. The SeGW doesn't need these files.
 	TEXT

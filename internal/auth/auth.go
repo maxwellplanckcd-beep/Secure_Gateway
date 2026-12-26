@@ -108,14 +108,24 @@ func Identity(id *message.ID) (string, error) {
 	return name, nil
 }
 
+// CheckDenied returns an error if name is on the deny list. Call it once more after the session
+// is in the registry: Authenticate can take seconds, and a HeNB denied meanwhile was not in the
+// registry yet, so nobody could terminate its session.
+func (a *Authenticator) CheckDenied(name string) error {
+	if a.Deny != nil && a.Deny.Has(name) {
+		return fail(Denied, "%s is on the deny list", name)
+	}
+	return nil
+}
+
 // Authenticate runs all checks, the cheap ones first and the network lookups last.
 func (a *Authenticator) Authenticate(ctx context.Context, r Request) (*Peer, error) {
 	name, err := Identity(r.ID)
 	if err != nil {
 		return nil, err
 	}
-	if a.Deny != nil && a.Deny.Has(name) {
-		return nil, fail(Denied, "%s is on the deny list", name)
+	if err := a.CheckDenied(name); err != nil {
+		return nil, err
 	}
 	if !matchAny(a.Allow, name) {
 		return nil, fail(NotAllowed, "%s matches no allow pattern", name)

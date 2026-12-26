@@ -44,7 +44,7 @@ func (a *API) Handler() http.Handler {
 		fail(w, http.StatusNotFound, "no such session")
 	})
 	m.HandleFunc("DELETE /v1/sessions/{identity}", func(w http.ResponseWriter, r *http.Request) {
-		if !a.kick(r.PathValue("identity"), "admin") {
+		if !a.Registry.Kick(r.PathValue("identity"), "admin") {
 			fail(w, http.StatusNotFound, "no such session")
 			return
 		}
@@ -75,7 +75,7 @@ func (a *API) Handler() http.Handler {
 			fail(w, http.StatusInternalServerError, err.Error())
 			return
 		}
-		a.kick(id, "denied")
+		a.Registry.Kick(id, "denied")
 		w.WriteHeader(http.StatusNoContent)
 	})
 	m.HandleFunc("DELETE /v1/deny/{identity}", func(w http.ResponseWriter, r *http.Request) {
@@ -99,14 +99,6 @@ func (a *API) Handler() http.Handler {
 	})
 	// A web page opened on this machine must not be able to change anything here.
 	return http.NewCrossOriginProtection().Handler(m)
-}
-
-func (a *API) kick(identity, reason string) bool {
-	_, s, ok := a.Registry.Get(identity)
-	if ok {
-		s.Terminate(reason)
-	}
-	return ok
 }
 
 func reply(w http.ResponseWriter, code int, v any) {

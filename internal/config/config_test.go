@@ -1,6 +1,9 @@
 package config
 
 import (
+	"crypto/x509"
+	"net"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -104,6 +107,27 @@ func TestLoadCredentials(t *testing.T) {
 			t.Errorf("%s: %v", tt.name, err)
 		}
 	}
+
+	// Without DNS the SeGW is known by its address, which the certificate must then contain.
+	for _, addr := range []string{"198.51.100.1", "198.51.100.2"} {
+		c, err := Parse([]byte(minimal))
+		if err != nil {
+			t.Fatal(err)
+		}
+		byAddr := testpki.Issue(t, "198.51.100.1", root, false, func(x *x509.Certificate) {
+			x.DNSNames, x.IPAddresses = nil, []net.IP{net.ParseIP("198.51.100.1")}
+		})
+		c.Identity.Cert, c.Identity.Key = byAddr.WriteFiles(t, dir, "byaddr")
+		c.Identity.IDType, c.Identity.FQDN, c.Listen.Address = "ipv4", "", netip.MustParseAddr(addr)
+		c.Trust.HeNBCAs = []string{rootCrt}
+		if err := c.check(); err != nil {
+			t.Error(err)
+		}
+		if _, err := c.LoadCredentials(time.Now()); (err == nil) != (addr == "198.51.100.1") {
+			t.Errorf("identity %s: %v", addr, err)
+		}
+	}
+
 	c, _ := Parse([]byte(minimal))
 	c.Identity.Cert, c.Identity.Key, c.Trust.HeNBCAs = crt, key, []string{rootCrt}
 	if _, err := c.LoadCredentials(time.Now().Add(100 * 24 * time.Hour)); err == nil {

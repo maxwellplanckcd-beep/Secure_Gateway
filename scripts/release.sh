@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Builds the installable packages in dist/: segw-VERSION-linux-{amd64,arm64}.tar.gz and SHA256SUMS.
 #
-# Usage: scripts/release.sh VERSION        for example: scripts/release.sh 0.5.0
-#        SKIP_CHECKS=1 scripts/release.sh 0.5.0-test     without tests, uncommitted changes allowed
+# Usage: scripts/release.sh VERSION        for example: scripts/release.sh 0.5.1
+#        SKIP_CHECKS=1 scripts/release.sh 0.5.1-test     without tests, uncommitted changes allowed
 set -euo pipefail
 version=${1:?usage: scripts/release.sh VERSION}
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-z0-9.]+)?$ ]] || { echo "'$version' doesn't look like 1.2.3" >&2; exit 2; }

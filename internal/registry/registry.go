@@ -120,6 +120,19 @@ func (r *Registry) Get(identity string) (Info, Session, bool) {
 	return Info{}, nil, false
 }
 
+// Kick terminates the session of identity, also one that is still logging in and that Get
+// doesn't return yet. It says whether there was one.
+func (r *Registry) Kick(identity, reason string) bool {
+	r.mu.RLock()
+	e := r.byID[strings.ToLower(identity)]
+	r.mu.RUnlock()
+	if e == nil {
+		return false
+	}
+	e.session.Terminate(reason)
+	return true
+}
+
 // ByInner returns the session that holds an inner address.
 func (r *Registry) ByInner(a netip.Addr) (Info, bool) {
 	r.mu.RLock()

@@ -7,13 +7,16 @@
 #   PACKAGE  dist/segw-VERSION-linux-amd64.tar.gz
 #   FOLDER   .deb or .rpm files to install first, if the image has no nft
 #
+# SEGW_ID=198.51.100.1 (default) tests a SeGW known by its fixed address, SEGW_ID=segw.example.net
+# one known by its name.
+#
 # Needs /dev/kvm, qemu and genisoimage. The image isn't changed. The virtual machine takes the
 # place of the namespace segw, and has no access to the internet.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 image=$(readlink -f "${1:?image}") package=$(readlink -f "${2:?package}")
 extra=${3:+$(readlink -f "$3")}
 [[ $EUID == 0 ]] || { echo "run it with lab/rootless.sh in front" >&2; exit 1; }
-name=segw.operator.test henb=0001.henb.example.net
+name=${SEGW_ID:-$SEGW_OUT_IP} henb=0001.henb.example.net
 work=$(mktemp -d)
 trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$work"' EXIT
 
@@ -36,7 +39,7 @@ export SEGW_PKI_PASS=only-a-test
 cp pki/segw/* "$pkg/"
 
 # sswan.sh expects the file names of the lab's own PKI.
-export LAB_PKI=$work/henb-pki HENB=$henb HENB_ID=$henb
+export LAB_PKI=$work/henb-pki HENB=$henb HENB_ID=$henb SEGW_ID=$name
 mkdir "$LAB_PKI"
 cp pki/henb/$henb/$henb.{crt,key} "$LAB_PKI/"
 cp pki/henb/$henb/segw-ca.crt "$LAB_PKI/operator-root.crt"
@@ -99,7 +102,7 @@ check "the virtual machine has its addresses" test -n "$outer"
 tar -C "$work" -cf - "$(basename "$pkg")" | vm tar xf -
 p=$(basename "$pkg")
 conf() { # OUTER_IF [SSH_OUTSIDE]: writes segw.conf from the example, as a person would edit it
-	vm "cd $p && sed -e 's/segw.example.net/$name/' -e 's/^OUTER_IF=.*/OUTER_IF=\"$1\"/' -e 's/^SSH_OUTSIDE=.*/SSH_OUTSIDE=\"${2:-no}\"/' segw.conf.example >segw.conf"
+	vm "cd $p && sed -e 's/^SEGW_NAME=[^ ]*/SEGW_NAME=\"$name\"/' -e 's/^OUTER_IF=.*/OUTER_IF=\"$1\"/' -e 's/^SSH_OUTSIDE=.*/SSH_OUTSIDE=\"${2:-no}\"/' segw.conf.example >segw.conf"
 }
 
 
@@ -110,6 +113,9 @@ if ! vm "sudo sh -c 'command -v nft'" >/dev/null; then
 	vm 'cd extra && if command -v dpkg; then sudo dpkg -i ./*.deb; else sudo rpm -U --replacepkgs --oldpackage ./*.rpm; fi' >"$work/extra.log" 2>&1 || cat "$work/extra.log"
 fi
 check "upgrade without an installation is refused" prints "nothing is installed yet" vm "sudo ./$p/install.sh"
+conf "$outer"
+vm "sed -i 's/^SEGW_NAME=[^ ]*/SEGW_NAME=\"198.51.100.9\"/' $p/segw.conf"
+check "a SeGW address that isn't OUTER_IP is refused" prints "they must be the same" vm "sudo ./$p/install.sh $p/segw.conf"
 conf eth77
 check "a wrong interface is refused" prints "eth77 doesn't have the address" vm "sudo ./$p/install.sh $p/segw.conf"
 conf "$outer"
@@ -137,7 +143,9 @@ check "the private key can't be read by others" vm "test \"\$(sudo stat -c '%a %
 
 henb start >/dev/null
 check "a HeNB with a certificate from segw-pki connects" henb up
+check "the SeGW identified itself as $name" prints "remote '$name'" henb status
 check "traffic reaches the core" ping_core
+check "  but only the addresses in CORE_NETS" prints "remote 172.16.0.2/32" henb status
 check "segwctl works without options" prints "$henb" vm sudo segwctl sessions
 check "a phone packet of 1,402 bytes fits, with GTP-U and behind a NAT" ip netns exec henb ping -c2 -i0.2 -W1 -M do -s 1410 "$CORE_IP"
 check "SSH from the outside is blocked" not outside_ssh true

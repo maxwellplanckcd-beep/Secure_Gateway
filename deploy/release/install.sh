@@ -34,6 +34,15 @@ if [[ $# == 1 ]]; then
 		# These values end up in JSON, nft and shell files.
 		[[ ${!v} =~ ^[A-Za-z0-9\ ._/:*@-]+$ ]] || die "$1: $v contains a character that isn't allowed"
 	done
+	# The SeGW is known to the HeNBs by its address or by a domain name (TS 33.320 §5.2).
+	id_type=fqdn fqdn=$SEGW_NAME
+	if [[ $SEGW_NAME =~ ^[0-9.]+$ ]]; then
+		[[ $SEGW_NAME == "$OUTER_IP" ]] || die "$1: SEGW_NAME is the address $SEGW_NAME, but OUTER_IP is $OUTER_IP; they must be the same"
+		id_type=ipv4 fqdn=
+	fi
+	nets=
+	for net in $CORE_NETS; do [[ $net == */* ]] || net+=/32; nets+=" $net"; done # a single address
+	CORE_NETS=${nets# }
 	cd "$(dirname "$conf")"
 	for f in $SEGW_CERT $SEGW_KEY $SEGW_CHAIN $HENB_CAS; do [[ -r $f ]] || die "certificate file $f not found"; done
 	ip -4 -o addr show dev "$OUTER_IF" 2>/dev/null | grep -qF " $OUTER_IP/" || die "$OUTER_IF doesn't have the address $OUTER_IP"
@@ -83,7 +92,7 @@ if [[ $# == 1 ]]; then
 	for f in $SEGW_CHAIN; do copy "$f" "chain-$(basename "$f")"; chain+=("/etc/segw/chain-$(basename "$f")"); done
 	for f in $HENB_CAS; do copy "$f" "trust-$(basename "$f")"; cas+=("/etc/segw/trust-$(basename "$f")"); done
 	set -f # HENB_NAMES contains stars
-	sed -e "s|@SEGW_NAME@|$SEGW_NAME|" -e "s|@OUTER_IP@|$OUTER_IP|" -e "s|@POOL@|$POOL|" \
+	sed -e "s|@ID_TYPE@|$id_type|" -e "s|@FQDN@|$fqdn|" -e "s|@OUTER_IP@|$OUTER_IP|" -e "s|@POOL@|$POOL|" \
 		-e "s|@CHAIN@|$(list ${chain[@]+"${chain[@]}"})|" -e "s|@HENB_CAS@|$(list "${cas[@]}")|" \
 		-e "s|@HENB_NAMES@|$(list $HENB_NAMES)|" -e "s|@CORE_NETS@|$(list $CORE_NETS)|" \
 		"$here/files/segwd.json.in" >/etc/segw/segwd.json

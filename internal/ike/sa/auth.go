@@ -88,6 +88,10 @@ func (s *Session) handleAuth(ctx context.Context, i *ikeSA, ps payloads) (resp [
 	if replaced {
 		s.log.Info("replaced the previous session of this HeNB")
 	}
+	// From here on Registry.Kick finds this session. Before, only this check can.
+	if err := s.cfg.Auth.CheckDenied(peer.Identity); err != nil {
+		return fail(string(auth.Denied), message.NotifyAuthenticationFailed, err)
+	}
 	if s.inner, err = s.cfg.Pool.Allocate(peer.Identity); err != nil {
 		return fail("pool_exhausted", message.NotifyInternalAddressFailure, err)
 	}

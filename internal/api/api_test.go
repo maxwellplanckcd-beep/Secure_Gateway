@@ -71,4 +71,15 @@ func TestAPI(t *testing.T) {
 	if strings.Join(s.killed, ",") != "admin,denied" {
 		t.Errorf("terminated: %v", s.killed)
 	}
+
+	// A HeNB that is logging in isn't listed yet, but must not escape.
+	s2 := &session{}
+	if _, err := reg.Claim(context.Background(), "henb-2.vendor.test", s2); err != nil {
+		t.Fatal(err)
+	}
+	do("GET", "/v1/sessions/henb-2.vendor.test", 404, "")
+	do("PUT", "/v1/deny/HENB-2.vendor.test", 204, "")
+	if len(s2.killed) != 1 {
+		t.Error("the session that was logging in was not terminated")
+	}
 }

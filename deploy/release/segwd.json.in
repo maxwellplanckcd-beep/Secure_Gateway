@@ -1,5 +1,5 @@
 {
-  "identity":   { "id_type": "fqdn", "fqdn": "@SEGW_NAME@",
+  "identity":   { "id_type": "@ID_TYPE@", "fqdn": "@FQDN@",
                   "cert": "/etc/segw/segw.crt", "chain": @CHAIN@, "key": "/etc/segw/segw.key" },
   "listen":     { "address": "@OUTER_IP@", "ike_port": 500, "natt_port": 4500 },
   "trust":      { "henb_cas": @HENB_CAS@, "max_peer_certs": 4 },

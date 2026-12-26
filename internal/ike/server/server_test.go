@@ -402,6 +402,48 @@ func TestNoLeak(t *testing.T) {
 	g.eventually("goroutines ended", func() bool { return runtime.NumGoroutine() <= before })
 }
 
+type authorizeHook func()
+
+func (h authorizeHook) Authorize(context.Context, string, *x509.Certificate) error { h(); return nil }
+
+type routeHook struct {
+	dataplane.Dataplane
+	hook func()
+}
+
+func (h routeHook) SetRoute(ctx context.Context, inner netip.Addr, spi uint32) error {
+	h.hook()
+	return h.Dataplane.SetRoute(ctx, inner, spi)
+}
+
+// TestDenyDuringLogin blocks a HeNB while it is logging in: after the deny list was checked, but
+// before its session shows up in the list of sessions. It must not stay connected.
+func TestDenyDuringLogin(t *testing.T) {
+	deny := func(c *sa.Config) func() { // what the API does
+		return func() {
+			if err := c.Auth.Deny.Set(name, true); err != nil {
+				t.Error(err)
+			}
+			c.Registry.Kick(name, "denied")
+		}
+	}
+	t.Run("before the session is registered", func(t *testing.T) {
+		g := start(t, func(c *sa.Config, _ *Config) { c.Auth.Authorizer = authorizeHook(deny(c)) })
+		g.refused("denied", g.henb(name, nil).Connect(t.Context()), message.NotifyAuthenticationFailed)
+	})
+	t.Run("after it is registered", func(t *testing.T) {
+		g := start(t, func(c *sa.Config, _ *Config) { c.Dataplane = routeHook{c.Dataplane, deny(c)} })
+		c := g.henb(name, nil)
+		g.connect(c)
+		select { // it got through, and must be thrown out at once
+		case <-c.Closed():
+		case <-time.After(5 * time.Second):
+			t.Fatal("a HeNB on the deny list stays connected")
+		}
+		g.eventually("the session is gone", func() bool { return len(g.dp.SAs(dataplane.In)) == 0 })
+	})
+}
+
 func TestReplace(t *testing.T) { // N17
 	g := start(t, nil)
 	a, b := g.henb(name, nil), g.henb(name, nil)

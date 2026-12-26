@@ -26,11 +26,14 @@ Do this on your own computer, not on the SeGW. You need `openssl`.
 
 ```bash
 ./segw-pki init                              # once: your two CAs, protected by a password
-./segw-pki segw segw.example.net             # for the SeGW
+./segw-pki segw 198.51.100.1                 # for the SeGW: its fixed IP address
 ./segw-pki henb 0001.henb.example.net        # for each HeNB
 ```
 
-Use your own names. HeNBs that support only RSA work with this; add `ecdsa` for a shorter ECDSA key.
+- **The SeGW** is known by what the HeNBs connect to: its fixed IP address, or a domain name if they look one up in DNS (`segw-pki segw segw.example.net`).
+- **A HeNB** always has a name (TS 33.320 requires it), but only inside its certificate. It doesn't have to exist in DNS, so you can make one up.
+
+HeNBs that support only RSA work with this; add `ecdsa` for a shorter ECDSA key.
 **Back up the folder `pki/ca` and keep it offline:** whoever has it and the password can create HeNBs
 that your SeGW trusts.
 
@@ -61,12 +64,15 @@ sudo /usr/local/libexec/segw-net check
 | On the HeNB | Value |
 |---|---|
 | SeGW address | `OUTER_IP` |
-| SeGW identity | `SEGW_NAME` |
+| SeGW identity | `SEGW_NAME`: the same address (type IPv4), or the domain name (type FQDN) |
 | Its own identity (type FQDN) | exactly the name in its certificate |
 | Trusted CA | `segw-ca.crt` |
-| Remote networks (traffic selectors) | your `CORE_NETS`, or 0.0.0.0/0 |
+| Remote networks (traffic selectors) | your `CORE_NETS`, or 0.0.0.0/0; the SeGW allows only `CORE_NETS` |
 | Inner address | requested from the SeGW |
 | Rekey times | IKE SA below 8 h, Child SA below 2 h |
+
+**The MME and the S-GW need no certificates.** Enter the MME's address in the HeNB. The HeNB learns the S-GW's
+address from the MME, so both must be in `CORE_NETS`.
 
 Then see whether it is connected:
 
@@ -83,7 +89,8 @@ packets should be at most 1,402 bytes. Set the MTU in the core accordingly.
 |---|---|
 | Who is connected? | `sudo segwctl sessions` |
 | Which HeNB has this inner address? | `sudo segwctl who 10.200.0.1` |
-| Block a HeNB for good (stolen, broken) | `sudo segwctl deny 0001.henb.example.net` |
+| Block a HeNB for good (stolen, broken) | `sudo segwctl deny 0001.henb.example.net`; give its replacement a new name |
+| Show the blocked HeNBs | `sudo segwctl deny` |
 | Allow it again | `sudo segwctl allow 0001.henb.example.net` |
 | Disconnect it once | `sudo segwctl kick 0001.henb.example.net` |
 | Is all well? | `sudo segwctl health`, `sudo segwctl metrics` |
@@ -96,7 +103,7 @@ packets should be at most 1,402 bytes. Set the MTU in the core accordingly.
 
 - **`install.sh segw.conf` writes `/etc/segw/segwd.json` anew.** The old file stays next to it with a date in its name; copy your own changes back.
 - **A fixed inner address for a HeNB:** `"static": { "0001.henb.example.net": "10.200.0.10" }` under `pool` in `segwd.json`.
-- **The SeGW's certificate runs out after 825 days.** The metric `segw_cert_expiry_seconds` counts down. To renew it, move the old files out of `pki/segw`, run `segw-pki segw` again, copy the new files over `/etc/segw/segw.crt` and `segw.key`, and restart segwd.
+- **The SeGW's certificate runs out after 825 days.** The metric `segw_cert_expiry_seconds` counts down. To renew it, move the old files out of `pki/segw`, run `segw-pki segw` again, and copy the new `segw.crt` and `segw.key` over those in `/etc/segw`. Then `sudo chown root:segw /etc/segw/segw.*`, `sudo chmod 640 /etc/segw/segw.*`, and restart segwd.
 - **Revocation lists (CRL, OCSP) are off**, because your own CA publishes none; `segwctl deny` does the job. For vendor certificates that name a CRL or OCSP server, set `revocation.mode` to `both`.
 - **After a change to the network settings of the machine:** `sudo systemctl reload segw-net`. It puts the route for the HeNBs and the packet filter back; the HeNBs stay connected.
 

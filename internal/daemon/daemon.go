@@ -203,10 +203,8 @@ func (d *Daemon) watch(ctx context.Context) {
 				continue
 			}
 			d.log.Info("deny list loaded", "entries", len(d.deny.List()))
-			for _, i := range d.reg.List() {
-				if _, s, ok := d.reg.Get(i.Identity); ok && d.deny.Has(i.Identity) {
-					s.Terminate("denied")
-				}
+			for _, id := range d.deny.List() {
+				d.reg.Kick(id, "denied")
 			}
 		case <-tick.C:
 			d.recheck(ctx)
