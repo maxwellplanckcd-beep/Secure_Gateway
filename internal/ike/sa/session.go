@@ -59,6 +59,8 @@ type Session struct {
 	children []*child // the newest one is last
 
 	identity    string
+	wantsID     string   // the SeGW's identity as the HeNB expects it, for the log
+	trusts      []string // its CERTREQ: SHA-1 of the public keys of the CAs it trusts, for the log
 	chain       []*x509.Certificate
 	inner       netip.Addr
 	hasAddress  bool
@@ -473,8 +475,8 @@ func (s *Session) receiveRequest(ctx context.Context, i *ikeSA, m *message.Messa
 	case message.ExchangeInformational:
 		resp, end := s.handleInformational(i, ps)
 		s.respond(i, h, resp, p)
-		if end {
-			s.release("peer", "delete")
+		if end != "" {
+			s.release("peer", end)
 			s.state = finished
 			return
 		}

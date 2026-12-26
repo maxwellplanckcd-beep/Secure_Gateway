@@ -2,8 +2,13 @@ package sa
 
 import (
 	"context"
+	"crypto/sha1"
 	"encoding/binary"
+	"encoding/hex"
 	"errors"
+	"fmt"
+	"net/netip"
+	"slices"
 	"time"
 
 	"github.com/maxwellplanckcd-beep/Secure_Gateway/internal/auth"
@@ -31,6 +36,7 @@ func (s *Session) handleAuth(ctx context.Context, i *ikeSA, ps payloads) (resp [
 	if id != nil && !id.Initiator {
 		id = nil // an IDr before any IDi
 	}
+	s.wantsID, s.trusts = expectations(ps)
 	authPayload, okAuth := first[*message.Auth](ps)
 	offer, okSA := first[*message.SA](ps)
 	if id == nil {
@@ -140,6 +146,35 @@ func (s *Session) handleAuth(ctx context.Context, i *ikeSA, ps payloads) (resp [
 	s.tr.Established(s)
 	s.log.Info("session established", "inner_ip", s.inner, "nat", s.nat, "remote", s.peer)
 	return resp, true
+}
+
+// expectations returns what the HeNB says about the SeGW it wants to talk to: the identity
+// (IDr) and the trusted CAs (CERTREQ, a list of SHA-1 hashes, RFC 7296 §3.7).
+func expectations(ps payloads) (id string, trusts []string) {
+	for _, p := range ps {
+		switch p := p.(type) {
+		case *message.ID:
+			if p.Initiator {
+				continue
+			}
+			switch a, ok := netip.AddrFromSlice(p.Data); {
+			case p.IDType == message.IDIPv4Addr && ok:
+				id = "address " + a.String()
+			case p.IDType == message.IDFQDN:
+				id = "name " + printable(p.Data)
+			default:
+				id = fmt.Sprintf("type %d %s", p.IDType, printable(p.Data))
+			}
+		case *message.CertReq:
+			const most = 20 // enough for a HeNB, and a limit for the log
+			for h := range slices.Chunk(p.Data, sha1.Size) {
+				if p.Encoding == message.CertX509Signature && len(h) == sha1.Size && len(trusts) < most {
+					trusts = append(trusts, hex.EncodeToString(h))
+				}
+			}
+		}
+	}
+	return id, trusts
 }
 
 func hasAttribute(cp *message.CP, t message.CPAttrType) bool {

@@ -368,6 +368,16 @@ negative() {
 		HENB=henb-expired; export HENB
 		'$LAB_DIR/strongswan/sswan.sh' henb stop; '$LAB_DIR/strongswan/sswan.sh' henb start
 		! '$LAB_DIR/strongswan/sswan.sh' henb up && grep -q AUTHENTICATION_FAILED $RUN_DIR/henb/charon.log"
+	# The other way round: the HeNB doesn't trust the CA of the SeGW.
+	quiet swan stop
+	mkdir "$RUN_DIR/other-ca"
+	cp "$PKI_DIR"/* "$RUN_DIR/other-ca/"
+	cp "$PKI_DIR/vendor-root.crt" "$RUN_DIR/other-ca/operator-root.crt"
+	LAB_PKI="$RUN_DIR/other-ca" quiet swan start
+	check "a HeNB that doesn't trust the SeGW's CA doesn't connect" not swan up
+	check "  the log says why" grep -q "doesn't accept the SeGW.*it_expects\":\"name segw.operator.test\",\"it_trusts\":\[\"[0-9a-f]\{40\}\"" "$RUN_DIR/segwd/segwd.log"
+	check "  and no session is left" test "$(metric segw_ike_sa_active)" = 0
+
 	# N1 again, with a real IKE implementation: strongSwan with a pre-shared key.
 	local conf="$RUN_DIR/henb/swanctl/swanctl.conf"
 	quiet swan stop

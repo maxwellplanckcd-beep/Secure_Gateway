@@ -302,9 +302,16 @@ func (s *Session) dropIKE(i *ikeSA) {
 // ---------------------------------------------------------------------------------------------
 // INFORMATIONAL
 
-// handleInformational answers DPD probes and Deletes. end is true when the HeNB has deleted
-// the session.
-func (s *Session) handleInformational(i *ikeSA, ps payloads) (resp []message.Payload, end bool) {
+// handleInformational answers DPD probes and Deletes. If the HeNB has ended the session, end
+// is the reason.
+func (s *Session) handleInformational(i *ikeSA, ps payloads) (resp []message.Payload, end string) {
+	// An initiator that doesn't accept our certificate or signature says so here, because the
+	// IKE_AUTH exchange is already over (RFC 7296 §2.21.2). It has no tunnel then.
+	if ps.notify(message.NotifyAuthenticationFailed) != nil {
+		s.log.Warn("the HeNB doesn't accept the SeGW: check its trusted CAs, its clock, and the SeGW identity set there",
+			"it_expects", s.wantsID, "it_trusts", s.trusts)
+		return nil, "segw_rejected"
+	}
 	var spis [][]byte
 	for _, p := range ps {
 		d, ok := p.(*message.Delete)
@@ -316,9 +323,9 @@ func (s *Session) handleInformational(i *ikeSA, ps payloads) (resp []message.Pay
 				// The normal end of an IKE SA rekey. Stay a little longer, in case the
 				// answer gets lost and the HeNB asks again.
 				i.remove = time.Now().Add(min(s.cfg.Overlap, 10*time.Second))
-				return nil, false
+				return nil, ""
 			}
-			return nil, true
+			return nil, "delete"
 		}
 		if d.Protocol != message.ProtocolESP || d.SPISize != 4 {
 			continue
@@ -337,5 +344,5 @@ func (s *Session) handleInformational(i *ikeSA, ps payloads) (resp []message.Pay
 	if len(spis) > 0 {
 		resp = append(resp, &message.Delete{Protocol: message.ProtocolESP, SPISize: 4, SPIs: spis})
 	}
-	return resp, false
+	return resp, ""
 }

@@ -127,6 +127,12 @@ Start with `sudo /usr/local/libexec/segw-net check` and `journalctl -u segwd -n 
 | `no_proposal`, or the message `no acceptable IKE proposal` | no common algorithms: compare the HeNB's with `proposals` in `segwd.json` |
 | `no_cp`, `ts_unacceptable` | it must request an inner address, and its remote networks must include `CORE_NETS` |
 
+**The log says "the HeNB doesn't accept the SeGW".** The HeNB is fine, but it refuses the SeGW's certificate and starts over again and again. The same line shows:
+
+- `it_expects`: the identity it wants from the SeGW. It must be `SEGW_NAME`, with the right type (address or name).
+- `it_trusts`: the CAs it has loaded, as SHA-1 hashes of their public keys. Your `segw-ca.crt` has to be among them; its hash is `openssl x509 -in segw-ca.crt -noout -pubkey | openssl pkey -pubin -outform DER | sha1sum`.
+- If both are right, its clock is probably wrong: the certificates are valid only from the day you made them.
+
 **The log shows nothing at all.** The packets don't arrive: check the firewall in front, ports 500 and 4500, and
 `sudo tcpdump -ni <OUTER_IF> udp port 500 or udp port 4500`. If the first messages arrive but not the later ones,
 something on the way drops large packets.

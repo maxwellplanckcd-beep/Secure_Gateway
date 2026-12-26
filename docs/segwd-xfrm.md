@@ -57,7 +57,7 @@ A good reading order is one attach from top to bottom: `server.dispatchInit` →
 
 ## 3. Run it for real
 
-`scripts/release.sh 0.5.2` runs all checks and builds an installable package in `dist/`. The package has
+`scripts/release.sh 0.5.3` runs all checks and builds an installable package in `dist/`. The package has
 its own guide for installation and operation: [INSTALL.md](../deploy/release/INSTALL.md).
 
 | In the package | From | What it is |
@@ -142,7 +142,7 @@ stay, so nothing leaves unencrypted. To remove them on a machine that is no long
 scripts/check.sh            # format, vet, staticcheck, unit tests with -race, kernel tests, govulncheck
 LAB=1 scripts/check.sh      # plus the lab tests
 lab/rootless.sh lab/test-segwd.sh soak 300
-lab/rootless.sh lab/test-release.sh IMAGE dist/segw-0.5.2-linux-amd64.tar.gz    # needs KVM and a cloud image
+lab/rootless.sh lab/test-release.sh IMAGE dist/segw-0.5.3-linux-amd64.tar.gz    # needs KVM and a cloud image
 go test ./internal/ike/sa -run xxx -fuzz FuzzPayloads -fuzztime 1h
 ```
 
