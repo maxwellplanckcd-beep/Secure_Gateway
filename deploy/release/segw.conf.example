@@ -25,3 +25,5 @@ SSH_OUTSIDE="no"
 ONE_INTERFACE="no"                    # "yes" if the core is reached through OUTER_IF too
 OTHER_SERVICES="no"                   # "yes" if other programs on this machine use the network
                                       # (web servers, Docker, OpenVPN, ...) and must keep working
+ANSWER_ARP="no"                       # "yes" if you can't add the route for POOL to the MME or S-GW,
+                                      # and they are in the same network as the SeGW

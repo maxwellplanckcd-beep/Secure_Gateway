@@ -209,6 +209,19 @@ check "  and the old file is kept" vm "sudo sh -c 'grep -q 10.200.0.42 /etc/segw
 check "  SSH from the outside is open now" outside_ssh true
 check "a crash is repaired" vm 'sudo pkill -9 -x segwd; sleep 3; systemctl is-active segwd'
 
+# --- A core without a route to the HeNBs
+ip -n core route replace "$INNER_POOL" dev c0
+henb stop >/dev/null
+henb start >/dev/null
+soon henb up >/dev/null || true
+check "test of the test: without a route in the core, nothing comes back" not ping_core
+vm "sed -i 's/^ANSWER_ARP=\"no\"/ANSWER_ARP=\"yes\"/' $p/segw.conf"
+check "ANSWER_ARP can be switched on" vm "sudo ./$p/install.sh $p/segw.conf"
+henb stop >/dev/null
+henb start >/dev/null
+check "  the HeNB connects" soon henb up
+check "  traffic" ping_core
+
 # --- What the system thinks
 if [[ $(vm getenforce 2>/dev/null) == Enforcing ]]; then
 	check "SELinux has nothing to complain about" vm "! sudo journalctl -b -o cat | grep 'avc:.*denied.*segw'"

@@ -98,13 +98,34 @@ check "the HeNB connects again" soon henb up
 check "traffic, a minute later at most" minute ping_core
 others_work "after a reboot"
 
+# --- A core without a route: it looks for the HeNBs in its own network
+ip -n core route replace "$INNER_POOL" dev c0
+check "test of the test: without a route in the core, nothing comes back" not ping_core
+vm "sed -i 's/^ANSWER_ARP=\"no\"/ANSWER_ARP=\"yes\"/' $p/segw.conf"
+check "ANSWER_ARP can be switched on" vm "sudo ./$p/install.sh $p/segw.conf"
+check "  all checks are ok" usable
+henb stop >/dev/null
+henb start >/dev/null
+check "  the HeNB connects" soon henb up
+inner=$(vm sudo segwctl sessions | grep -o '10\.200\.0\.[0-9]*' | head -1)
+check "  traffic from the HeNB to the core" minute ping_core
+check "  traffic from the core to the HeNB ($inner)" ping_henb
+check "  the SeGW answers for nobody else" not ip netns exec core arping -c2 -w2 -I c0 172.16.0.77
+check "  test of the test: arping works" ip netns exec core arping -c2 -w2 -I c0 "$inner"
+others_work "with ANSWER_ARP"
+check "a reload keeps it" vm "sudo systemctl reload segw-net"
+check "  traffic" ping_henb
+vm "sed -i 's/^ANSWER_ARP=\"yes\"/ANSWER_ARP=\"no\"/' $p/segw.conf"
+check "ANSWER_ARP can be switched off" vm "sudo ./$p/install.sh $p/segw.conf && ! ip link show segw0 2>/dev/null && test -z \"\$(ip neigh show proxy)\""
+vm "sed -i 's/^ANSWER_ARP=\"no\"/ANSWER_ARP=\"yes\"/' $p/segw.conf && sudo ./$p/install.sh $p/segw.conf" >/dev/null
+
 # --- Another SeGW on the same ports, then removal
 vm "printf '[Service]\nExecStart=/bin/true\n[Install]\nWantedBy=multi-user.target\n' | sudo tee /etc/systemd/system/strongswan.service >/dev/null; sudo systemctl enable --quiet strongswan"
 check "check warns about another IPsec program" prints "FAIL  no other IPsec program" vm sudo /usr/local/libexec/segw-net check
 check "an upgrade works" vm "sudo ./$p/install.sh"
 check "no warnings in segwd's log, except the clock" vm "! sudo journalctl -u segwd -u segw-net -o cat | grep '\"level\":\"\(ERROR\|WARN\)\"' | grep -v 'clock\|IKE_AUTH refused'"
 check "uninstall works" vm "sudo ./$p/uninstall.sh --purge"
-check "  nothing of it is left" vm "! ls -d /usr/local/bin/segw* /etc/segw /var/lib/segw /etc/systemd/system/segw* /etc/systemd/system/*/segw* 2>/dev/null && test -z \"\$(sudo ip xfrm policy)\" && ! sudo nft list table inet segw 2>/dev/null && ! sudo iptables -S | grep segw && ! id segw 2>/dev/null"
+check "  nothing of it is left" vm "! ls -d /usr/local/bin/segw* /etc/segw /var/lib/segw /etc/systemd/system/segw* /etc/systemd/system/*/segw* 2>/dev/null && test -z \"\$(sudo ip xfrm policy)\" && ! sudo nft list table inet segw 2>/dev/null && ! sudo iptables -S | grep segw && ! ip link show segw0 2>/dev/null && test -z \"\$(ip neigh show proxy)\" && ! id segw 2>/dev/null"
 others_work "after the removal"
 vm sudo systemctl poweroff >/dev/null 2>&1 || true
 echo "$pass passed, $fail failed"

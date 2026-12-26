@@ -142,14 +142,15 @@ something on the way drops large packets.
 
 ## 7. A machine that isn't only a SeGW
 
-TS 33.320 wants the SeGW at the edge of the core network. For a test network, two settings in `segw.conf` allow less:
+TS 33.320 wants the SeGW at the edge of the core network. For a test network, these settings in `segw.conf` allow less:
 
 | Setting | When | What changes |
 |---|---|---|
 | `ONE_INTERFACE="yes"` | MME and S-GW are reached through `OUTER_IF` too | decrypted traffic leaves on the interface where the encrypted traffic came in |
 | `OTHER_SERVICES="yes"` | other programs on the machine use the network: web servers, Docker, OpenVPN, ... | the packet filter looks only at the HeNBs' addresses (`POOL`), so `SSH_OUTSIDE` has no effect; others may still reach the core through this machine |
+| `ANSWER_ARP="yes"` | you can't add the route for `POOL` to the MME or S-GW, and they look for the HeNBs in their own network (`tcpdump` shows `who-has 10.200.0.1` from them) | the SeGW answers for all addresses of `POOL` (proxy ARP) and passes the packets on |
 
-- **The MME and the S-GW still need the route for `POOL`**, also if they are in the same network: `ip route add 10.200.0.0/24 via <OUTER_IP>`.
+- **Without `ANSWER_ARP`, the MME and the S-GW need the route for `POOL`**, also if they are in the same network: `ip route add 10.200.0.0/24 via <OUTER_IP>`.
 - **If the machine uses iptables,** `segw-net` puts two rules for each entry of `CORE_NETS` at the top of the chain `FORWARD` (comment `segw`). They let only the tunnels' traffic pass. `segw-net-watch.timer` checks every minute that they are still the first ones, because other programs put theirs on top when they start.
 - **A filter made with `nft` that drops forwarded packets** isn't changed: allow `POOL` there yourself.
 - **Another IPsec program can't run beside it.** `segwd` needs UDP ports 500 and 4500 and removes all other IPsec tunnels of the machine when it starts. Stop the other program and keep it from starting with the machine, for example `sudo systemctl disable --now strongswan`.

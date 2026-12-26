@@ -27,16 +27,17 @@ fi
 if [[ $# == 1 ]]; then
 	conf=$(readlink -f "$1")
 	[[ -f $conf ]] || die "$1 not found"
-	SEGW_NAME='' SEGW_CERT='' SEGW_KEY='' SEGW_CHAIN='' HENB_CAS='' HENB_NAMES='' OUTER_IF='' OUTER_IP='' CORE_NETS='' POOL='' SSH_OUTSIDE=no ONE_INTERFACE=no OTHER_SERVICES=no
+	SEGW_NAME='' SEGW_CERT='' SEGW_KEY='' SEGW_CHAIN='' HENB_CAS='' HENB_NAMES='' OUTER_IF='' OUTER_IP='' CORE_NETS='' POOL='' SSH_OUTSIDE=no ONE_INTERFACE=no OTHER_SERVICES=no ANSWER_ARP=no
 	. "$conf"
 	for v in SEGW_NAME SEGW_CERT SEGW_KEY HENB_CAS HENB_NAMES OUTER_IF OUTER_IP CORE_NETS POOL; do
 		[[ -n ${!v} ]] || die "$1: $v is empty"
 		# These values end up in JSON, nft and shell files.
 		[[ ${!v} =~ ^[A-Za-z0-9\ ._/:*@-]+$ ]] || die "$1: $v contains a character that isn't allowed"
 	done
-	for v in SSH_OUTSIDE ONE_INTERFACE OTHER_SERVICES; do
+	for v in SSH_OUTSIDE ONE_INTERFACE OTHER_SERVICES ANSWER_ARP; do
 		[[ ${!v} == yes || ${!v} == no ]] || die "$1: $v must be yes or no"
 	done
+	[[ $ANSWER_ARP == no || ${POOL#*/} -ge 20 ]] || die "$1: ANSWER_ARP works only with a POOL of /20 or smaller"
 	# The SeGW is known to the HeNBs by its address or by a domain name (TS 33.320 §5.2).
 	id_type=fqdn fqdn=$SEGW_NAME
 	if [[ $SEGW_NAME =~ ^[0-9.]+$ ]]; then
@@ -112,7 +113,7 @@ if [[ $# == 1 ]]; then
 	[[ $ONE_INTERFACE == yes ]] && to='' from=''
 	sed -e "s|@TO_INNER@|$to|" -e "s|@FROM_INNER@|$from|" -e "s|@OUTER_IF@|$OUTER_IF|g" -e "s|@POOL@|$POOL|g" -e "s|@CORE_NETS@|$(sed 's/  */, /g' <<<"$CORE_NETS")|g" -e "s|@SSH@|$ssh|" \
 		"$here/files/$filter" >/etc/segw/segw.nft
-	for v in OUTER_IF OUTER_IP CORE_NETS POOL ONE_INTERFACE OTHER_SERVICES; do echo "$v=\"${!v}\""; done >/etc/segw/net.conf
+	for v in OUTER_IF OUTER_IP CORE_NETS POOL ONE_INTERFACE OTHER_SERVICES ANSWER_ARP; do echo "$v=\"${!v}\""; done >/etc/segw/net.conf
 	chown root:segw /etc/segw/segwd.json
 	chmod 0640 /etc/segw/segwd.json
 	chmod 0644 /etc/segw/net.conf /etc/segw/segw.nft

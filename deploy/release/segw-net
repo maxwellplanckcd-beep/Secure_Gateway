@@ -5,7 +5,30 @@
 # Usage: segw-net start | stop | check | watch
 set -u
 . /etc/segw/net.conf
-: "${ONE_INTERFACE:=no}" "${OTHER_SERVICES:=no}"
+: "${ONE_INTERFACE:=no}" "${OTHER_SERVICES:=no}" "${ANSWER_ARP:=no}"
+
+# ANSWER_ARP: the core has no route to the HeNBs and looks for them in its own network. The SeGW
+# answers for them. The kernel does that only for addresses whose route leads to another
+# interface, so the route goes to an empty one, segw0. IPsec takes the packets before they get there.
+pool_dev=$OUTER_IF
+if [ "$ANSWER_ARP" = yes ]; then pool_dev=segw0; fi
+pool_addresses() {
+	echo "$POOL" | awk -F'[./]' '{
+		n = 2 ^ (32 - $5); a = ($1 * 2^24) + ($2 * 2^16) + ($3 * 2^8) + $4; a -= a % n
+		for (i = a + 1; i < a + n - 1; i++) print int(i / 2^24) "." int(i / 2^16) % 256 "." int(i / 2^8) % 256 "." i % 256
+	}'
+}
+core_interfaces() {
+	for net in $CORE_NETS; do ip -4 route get "${net%/*}" | awk '{for (i = 1; i < NF; i++) if ($i == "dev") {print $(i + 1); exit}}'; done | sort -u
+}
+arp_entries() { # replace | del
+	for i in $(core_interfaces); do pool_addresses | sed "s/.*/neigh $1 proxy & dev $i/" | ip -force -batch - 2>/dev/null; done
+}
+arp_answers() {
+	for i in $(core_interfaces); do
+		[ "$(ip -4 neigh show proxy dev "$i" | awk '{print $1}' | grep -cxF "$(pool_addresses)")" = "$(pool_addresses | wc -l)" ] || return 1
+	done
+}
 
 # On a machine with other tasks, another program may have a packet filter that drops what it
 # doesn't know (iptables: Docker, ufw, ...). These rules let the tunnels' traffic pass there; they
@@ -31,7 +54,18 @@ start)
 	set -e
 	# Packets for a HeNB need a route, or the kernel drops them before IPsec sees them. A
 	# default route would do too, but not every SeGW has one.
-	ip route replace "$POOL" dev "$OUTER_IF"
+	if [ "$ANSWER_ARP" = yes ]; then
+		ip link show segw0 >/dev/null 2>&1 || ip link add segw0 type dummy
+		ip link set segw0 up
+	fi
+	ip route replace "$POOL" dev "$pool_dev"
+	if [ "$ANSWER_ARP" = yes ]; then
+		for i in $(core_interfaces); do echo 0 >"/proc/sys/net/ipv4/neigh/$i/proxy_delay"; done
+		arp_entries replace
+	elif ip link show segw0 >/dev/null 2>&1; then # it was "yes" before
+		arp_entries del || true
+		ip link del segw0
+	fi
 	# With one interface, packets leave where they came from. Don't tell the core to go around us.
 	if [ "$ONE_INTERFACE" = yes ]; then echo 0 >"/proc/sys/net/ipv4/conf/$OUTER_IF/send_redirects"; fi
 	nft -f /etc/segw/segw.nft
@@ -42,7 +76,11 @@ start)
 	;;
 stop)
 	if command -v iptables >/dev/null; then iptables_clean; fi
-	ip route del "$POOL" dev "$OUTER_IF" 2>/dev/null
+	ip route del "$POOL" dev "$pool_dev" 2>/dev/null
+	if ip link show segw0 >/dev/null 2>&1; then
+		arp_entries del
+		ip link del segw0
+	fi
 	nft delete table inet segw 2>/dev/null
 	exit 0
 	;;
@@ -61,7 +99,7 @@ check)
 		if "$@" >/dev/null 2>&1; then echo "ok    $text"; else echo "FAIL  $text"; failed=1; fi
 	}
 	has_address() { ip -4 -o addr show dev "$OUTER_IF" | grep -qF " $OUTER_IP/"; }
-	pool_route() { ip -4 route show "$POOL" | grep -qw "dev $OUTER_IF"; }
+	pool_route() { ip -4 route show "$POOL" | grep -qw "dev $pool_dev"; }
 	forwarding() { [ "$(cat /proc/sys/net/ipv4/ip_forward)" = 1 ]; }
 	inside() { ! ip -4 route get "${1%/*}" 2>&1 | grep -qw "dev $OUTER_IF\|unreachable"; }
 	health() { segwctl health | grep -q "\"$1\": $2"; }
@@ -80,6 +118,7 @@ check)
 	done
 	report "IP forwarding is on" forwarding
 	report "route for the HeNBs, $POOL" pool_route
+	if [ "$ANSWER_ARP" = yes ]; then report "the SeGW answers for the HeNBs in the core's network" arp_answers; fi
 	report "packet filter is loaded" nft list table inet segw
 	if iptables_used; then report "the other packet filter lets the tunnels through" iptables_first; fi
 	report "no other IPsec program starts with the machine" no_other_ipsec
