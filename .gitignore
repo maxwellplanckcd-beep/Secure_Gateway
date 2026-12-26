@@ -8,3 +8,5 @@ third_party/go/
 dp/build*/
 bin/
 lab/pki/
+# real certificates and private keys, made by segw-pki
+/pki/
