@@ -15,7 +15,7 @@
   "core_prefixes": @CORE_NETS@,
   "revocation": { "mode": "none", "strict": true, "use_cert_urls": true, "crl_urls": [], "ocsp_url": "",
                   "http_timeout": "5s", "refresh": "1h" },
-  "dataplane":  { "type": "xfrm" },
+  "dataplane":  { "type": "xfrm", "shared_host": @SHARED@ },
   "dos":        { "cookie_threshold": 30, "cookie_threshold_ip": 3, "half_open_timeout": "30s",
                   "max_half_open": 5000, "max_sessions": 10000, "init_rate": 10 },
   "timers":     { "dpd_delay": "30s", "retransmit_timeout": "4s", "retransmit_base": 1.8, "retransmit_tries": 5,

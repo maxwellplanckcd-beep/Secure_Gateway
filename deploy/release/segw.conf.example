@@ -20,3 +20,8 @@ POOL="10.200.0.0/24"                  # inner addresses for the HeNBs; must be u
 
 # --- SSH from the outside. With "no", the packet filter blocks SSH on OUTER_IF only.
 SSH_OUTSIDE="no"
+
+# --- Only for a test network: see INSTALL.md, "A machine that isn't only a SeGW"
+ONE_INTERFACE="no"                    # "yes" if the core is reached through OUTER_IF too
+OTHER_SERVICES="no"                   # "yes" if other programs on this machine use the network
+                                      # (web servers, Docker, OpenVPN, ...) and must keep working

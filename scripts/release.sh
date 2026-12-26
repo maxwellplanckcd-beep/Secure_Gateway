@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Builds the installable packages in dist/: segw-VERSION-linux-{amd64,arm64}.tar.gz and SHA256SUMS.
 #
-# Usage: scripts/release.sh VERSION        for example: scripts/release.sh 0.5.1
-#        SKIP_CHECKS=1 scripts/release.sh 0.5.1-test     without tests, uncommitted changes allowed
+# Usage: scripts/release.sh VERSION        for example: scripts/release.sh 0.5.2
+#        SKIP_CHECKS=1 scripts/release.sh 0.5.2-test     without tests, uncommitted changes allowed
 set -euo pipefail
 version=${1:?usage: scripts/release.sh VERSION}
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-z0-9.]+)?$ ]] || { echo "'$version' doesn't look like 1.2.3" >&2; exit 2; }
@@ -28,7 +28,7 @@ for GOARCH in amd64 arm64; do
 		if go version -m "$out/bin/$f" | grep -q -- '-tags='; then echo "$f was built with tags" >&2; exit 1; fi
 	done
 	cp deploy/release/{install.sh,uninstall.sh,segw-pki,segw.conf.example,INSTALL.md} "$out/"
-	cp deploy/release/{segw-net,segw-net.service,segwd.json.in,segw.nft.in} deploy/{segwd.service,90-segw.conf} "$out/files/"
+	cp deploy/release/{segw-net,segw-net.service,segw-net-watch.service,segw-net-watch.timer,segwd.json.in,segw.nft.in,segw-shared.nft.in} deploy/{segwd.service,90-segw.conf} "$out/files/"
 	chmod 755 "$out"/{install.sh,uninstall.sh,segw-pki} "$out/files/segw-net"
 	# The programs contain Go's standard library and two of its extensions, all under this license.
 	for f in "$(go env GOROOT)/LICENSE" /usr/share/licenses/golang/LICENSE; do

@@ -102,6 +102,9 @@ type Config struct {
 		Type       string   `json:"type"`
 		DPDKSocket string   `json:"dpdk_socket"`
 		Heartbeat  Duration `json:"heartbeat"`
+		// SharedHost: other programs on this machine forward packets to the core too, such as
+		// OpenVPN. Without it, only HeNBs reach core_prefixes through this machine.
+		SharedHost bool `json:"shared_host"`
 	} `json:"dataplane"`
 	DoS struct {
 		CookieThreshold   int      `json:"cookie_threshold"`

@@ -2,9 +2,29 @@
 # Network settings that segwd needs and doesn't make itself: the route for the inner addresses
 # and the packet filter. segw-net.service runs "start" before segwd.
 #
-# Usage: segw-net start | check
+# Usage: segw-net start | stop | check | watch
 set -u
 . /etc/segw/net.conf
+: "${ONE_INTERFACE:=no}" "${OTHER_SERVICES:=no}"
+
+# On a machine with other tasks, another program may have a packet filter that drops what it
+# doesn't know (iptables: Docker, ufw, ...). These rules let the tunnels' traffic pass there; they
+# must be the first ones. Our own filter still decides about it.
+iptables_insert() {
+	for net in $CORE_NETS; do
+		iptables -w -I FORWARD -s "$POOL" -d "$net" -m policy --dir in --pol ipsec -m comment --comment segw -j ACCEPT || return 1
+		iptables -w -I FORWARD -s "$net" -d "$POOL" -m policy --dir out --pol ipsec -m comment --comment segw -j ACCEPT || return 1
+	done
+}
+iptables_ours='--comment "\{0,1\}segw"\{0,1\} '
+iptables_clean() { # by what is there, since the settings may have changed
+	iptables -w -S FORWARD | grep -e "$iptables_ours" | sed 's/^-A /-D /' | xargs -r -L1 iptables -w
+}
+iptables_used() { [ "$OTHER_SERVICES" = yes ] && command -v iptables >/dev/null; }
+iptables_first() { # are our rules the first ones?
+	n=$(($(echo "$CORE_NETS" | wc -w) * 2))
+	[ "$(iptables -w -S FORWARD | sed 1d | head -n $n | grep -c -e "$iptables_ours")" = $n ]
+}
 
 case ${1:-} in
 start)
@@ -12,7 +32,26 @@ start)
 	# Packets for a HeNB need a route, or the kernel drops them before IPsec sees them. A
 	# default route would do too, but not every SeGW has one.
 	ip route replace "$POOL" dev "$OUTER_IF"
+	# With one interface, packets leave where they came from. Don't tell the core to go around us.
+	if [ "$ONE_INTERFACE" = yes ]; then echo 0 >"/proc/sys/net/ipv4/conf/$OUTER_IF/send_redirects"; fi
 	nft -f /etc/segw/segw.nft
+	if iptables_used && ! iptables_first; then
+		iptables_clean
+		iptables_insert
+	fi
+	;;
+stop)
+	if command -v iptables >/dev/null; then iptables_clean; fi
+	ip route del "$POOL" dev "$OUTER_IF" 2>/dev/null
+	nft delete table inet segw 2>/dev/null
+	exit 0
+	;;
+watch)
+	if iptables_used && ! iptables_first; then
+		iptables_clean
+		iptables_insert || exit 1
+		echo "<4>another program changed the iptables chain FORWARD; the rules for the tunnels are the first ones again"
+	fi
 	;;
 check)
 	failed=0
@@ -26,20 +65,31 @@ check)
 	forwarding() { [ "$(cat /proc/sys/net/ipv4/ip_forward)" = 1 ]; }
 	inside() { ! ip -4 route get "${1%/*}" 2>&1 | grep -qw "dev $OUTER_IF\|unreachable"; }
 	health() { segwctl health | grep -q "\"$1\": $2"; }
+	no_other_ipsec() {
+		for unit in strongswan strongswan-starter ipsec; do
+			if systemctl is-enabled --quiet $unit.service; then return 1; fi
+		done
+	}
 	report "$OUTER_IF has the address $OUTER_IP" has_address
 	for net in $CORE_NETS; do
-		report "$net is not reached through $OUTER_IF" inside "$net"
+		if [ "$ONE_INTERFACE" = yes ]; then
+			report "there is a route to $net" ip -4 route get "${net%/*}"
+		else
+			report "$net is not reached through $OUTER_IF" inside "$net"
+		fi
 	done
 	report "IP forwarding is on" forwarding
 	report "route for the HeNBs, $POOL" pool_route
 	report "packet filter is loaded" nft list table inet segw
+	if iptables_used; then report "the other packet filter lets the tunnels through" iptables_first; fi
+	report "no other IPsec program starts with the machine" no_other_ipsec
 	report "segwd is running" systemctl is-active --quiet segwd
 	report "segwd is ready" health dataplane_ready true
 	report "the clock is synchronised (NTP)" health clock_synced true
 	exit $failed
 	;;
 *)
-	echo "usage: segw-net start | check" >&2
+	echo "usage: segw-net start | stop | check | watch" >&2
 	exit 2
 	;;
 esac

@@ -1,0 +1,10 @@
+[Unit]
+Description=Keep the tunnels of the HeNB Security Gateway open in the machine's other packet filter
+After=segw-net.service
+Requisite=segw-net.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/segw-net watch
+# Without this, every run would leave two lines in the log.
+LogLevelMax=notice

@@ -66,7 +66,7 @@ func run() error {
 		return nil
 	}
 
-	dp, err := xfrm.New(cfg.CorePrefixes, cfg.Pool.CIDR)
+	dp, err := xfrm.New(cfg.CorePrefixes, cfg.Pool.CIDR, cfg.Dataplane.SharedHost)
 	if err != nil {
 		return fmt.Errorf("kernel IPsec: %w (segwd needs CAP_NET_ADMIN)", err)
 	}

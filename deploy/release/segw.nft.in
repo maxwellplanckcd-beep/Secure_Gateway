@@ -18,7 +18,7 @@ table inet segw {
 	# Through this machine: only between the tunnels and the core.
 	chain forward {
 		type filter hook forward priority filter; policy drop;
-		iifname "@OUTER_IF@" oifname != "@OUTER_IF@" ip saddr @POOL@ ip daddr { @CORE_NETS@ } meta ipsec exists accept
-		iifname != "@OUTER_IF@" oifname "@OUTER_IF@" ip saddr { @CORE_NETS@ } ip daddr @POOL@ rt ipsec exists accept
+		iifname "@OUTER_IF@" @TO_INNER@ip saddr @POOL@ ip daddr { @CORE_NETS@ } meta ipsec exists accept
+		@FROM_INNER@oifname "@OUTER_IF@" ip saddr { @CORE_NETS@ } ip daddr @POOL@ rt ipsec exists accept
 	}
 }

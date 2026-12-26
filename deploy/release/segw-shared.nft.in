@@ -1,0 +1,20 @@
+# Packet filter of a SeGW on a machine that has other tasks too (OTHER_SERVICES in segw.conf),
+# loaded by segw-net.service. It only looks at packets from and to the HeNBs. The IPsec policies
+# of segwd already drop them if they are unencrypted; this is the second line of defence.
+# After an edit: sudo systemctl reload segw-net (install.sh segw.conf writes this file anew)
+table inet segw
+delete table inet segw
+table inet segw {
+	chain input {
+		type filter hook input priority filter; policy accept;
+		ip saddr @POOL@ drop
+	}
+	# HeNBs reach the core and nothing else, and only through the tunnels.
+	chain forward {
+		type filter hook forward priority filter; policy accept;
+		iifname "@OUTER_IF@" @TO_INNER@ip saddr @POOL@ ip daddr { @CORE_NETS@ } meta ipsec exists accept
+		@FROM_INNER@oifname "@OUTER_IF@" ip saddr { @CORE_NETS@ } ip daddr @POOL@ rt ipsec exists accept
+		ip saddr @POOL@ drop
+		ip daddr @POOL@ drop
+	}
+}

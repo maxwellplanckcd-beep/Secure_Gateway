@@ -199,6 +199,14 @@ security() {
 
 	local ping_nat=(in_ns nat ping -c3 -i0.2 -W1)
 	local way
+	forged_arrives() {
+		ip netns exec segw timeout 4 tcpdump -Z root --immediate-mode -c1 -lnni s-out 'icmp and src 10.200.0.77' >/dev/null 2>&1 &
+		local dump=$!
+		sleep 0.5
+		"${ping_nat[@]}" -I 10.200.0.77 "$CORE_IP" >/dev/null 2>&1 || true
+		wait "$dump"
+	}
+	check "test of the test: a forged inner source gets as far as the SeGW" forged_arrives
 	for way in "with the packet filter" "with XFRM policies alone"; do
 		[[ $way == *alone ]] && in_ns segw nft delete table inet segw
 		check "N14 plaintext from outside, $way" not_in_core "${ping_nat[@]}" "$CORE_IP"

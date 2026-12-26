@@ -56,11 +56,12 @@ if [[ $mode == nat ]]; then
 	ip netns exec nat sysctl -qw net.ipv4.ip_forward=1
 	# Source NAT towards the SeGW. "random" picks a random source port, so flushing the
 	# conntrack table (conntrack -F) gives the HeNB a new NAT port: the NAT rebinding test.
+	# Inner addresses stay as they are, so that tests can send forged packets from here.
 	ip netns exec nat nft -f - <<-EOF
 		table ip lab_nat {
 			chain postrouting {
 				type nat hook postrouting priority srcnat; policy accept;
-				oifname "nat-out" masquerade random
+				oifname "nat-out" ip saddr != $INNER_POOL masquerade random
 			}
 		}
 	EOF

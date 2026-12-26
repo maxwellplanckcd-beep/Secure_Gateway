@@ -12,13 +12,15 @@ HeNBs ══ internet ══► OUTER_IF [ SeGW ] ──► inner network ──
 
 ## 1. What you need
 
-- **A dedicated machine** (or VM) with systemd and a kernel of the 6.x or 7.x series. Tested on Fedora 45 and Debian 13.
+- **A dedicated machine** (or VM) with systemd and a kernel of the 6.x or 7.x series. Tested on Fedora 45, Debian 13 and Ubuntu 24.04.
 - **The program `nft`:** `sudo apt install nftables` or `sudo dnf install nftables`, if it isn't there.
 - **Two network interfaces:** one to the internet with a fixed IPv4 address, one to the core. They must be set up, including the routes to the core, before the installation.
 - **The right time** through NTP. With a wrong clock, valid certificates are refused.
 - **UDP ports 500 and 4500 and IP protocol 50 (ESP)** open in any firewall in front of the SeGW.
 - **In the core:** a route for the HeNBs' inner addresses (`POOL`) to the inner address of the SeGW. Without it, answers never come back.
 - **No other firewall or IPsec software on it**, such as firewalld, strongSwan or libreswan.
+
+For a test network, one interface or a machine with other tasks is possible too: see section 7.
 
 ## 2. Make the certificates
 
@@ -132,9 +134,22 @@ something on the way drops large packets.
 **It is connected, but the MME doesn't answer.** Usually the core has no route for `POOL` to the SeGW. Compare
 `sudo tcpdump -ni any net <POOL>` with what the MME sees. `/proc/net/xfrm_stat` counts what the kernel dropped, and why.
 
-## 7. Limits
+## 7. A machine that isn't only a SeGW
+
+TS 33.320 wants the SeGW at the edge of the core network. For a test network, two settings in `segw.conf` allow less:
+
+| Setting | When | What changes |
+|---|---|---|
+| `ONE_INTERFACE="yes"` | MME and S-GW are reached through `OUTER_IF` too | decrypted traffic leaves on the interface where the encrypted traffic came in |
+| `OTHER_SERVICES="yes"` | other programs on the machine use the network: web servers, Docker, OpenVPN, ... | the packet filter looks only at the HeNBs' addresses (`POOL`), so `SSH_OUTSIDE` has no effect; others may still reach the core through this machine |
+
+- **The MME and the S-GW still need the route for `POOL`**, also if they are in the same network: `ip route add 10.200.0.0/24 via <OUTER_IP>`.
+- **If the machine uses iptables,** `segw-net` puts two rules for each entry of `CORE_NETS` at the top of the chain `FORWARD` (comment `segw`). They let only the tunnels' traffic pass. `segw-net-watch.timer` checks every minute that they are still the first ones, because other programs put theirs on top when they start.
+- **A filter made with `nft` that drops forwarded packets** isn't changed: allow `POOL` there yourself.
+- **Another IPsec program can't run beside it.** `segwd` needs UDP ports 500 and 4500 and removes all other IPsec tunnels of the machine when it starts. Stop the other program and keep it from starting with the machine, for example `sudo systemctl disable --now strongswan`.
+
+## 8. Limits
 
 - IPv4 only. One tunnel per HeNB. Certificates only, no EAP-AKA.
 - One SeGW: no second one takes over, and a restart disconnects every HeNB. They reconnect by themselves.
-- The SeGW needs two interfaces; a single one for both sides isn't supported.
 - The private key of the SeGW is a file that only root and segwd can read.

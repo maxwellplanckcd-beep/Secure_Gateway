@@ -10,13 +10,17 @@
 # SEGW_ID=198.51.100.1 (default) tests a SeGW known by its fixed address, SEGW_ID=segw.example.net
 # one known by its name.
 #
+# SHARED=yes tests a machine that isn't only a SeGW: one network interface for both sides, other
+# services that must keep working, and an iptables chain that drops what it doesn't know. The
+# image needs iptables and python3.
+#
 # Needs /dev/kvm, qemu and genisoimage. The image isn't changed. The virtual machine takes the
 # place of the namespace segw, and has no access to the internet.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 image=$(readlink -f "${1:?image}") package=$(readlink -f "${2:?package}")
 extra=${3:+$(readlink -f "$3")}
 [[ $EUID == 0 ]] || { echo "run it with lab/rootless.sh in front" >&2; exit 1; }
-name=${SEGW_ID:-$SEGW_OUT_IP} henb=0001.henb.example.net
+name=${SEGW_ID:-$SEGW_OUT_IP} henb=0001.henb.example.net shared=${SHARED:-no}
 work=$(mktemp -d)
 trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$work"' EXIT
 
@@ -56,11 +60,17 @@ for n in out core; do
 	for i in "s-$n" "tap-$n"; do sw link set "$i" master "br-$n"; done
 	for i in "tap-$n" "br-$n"; do sw link set "$i" up; done
 done
+outer_addresses="\"$SEGW_OUT_IP/24\"" core_addresses="\"$SEGW_CORE_IP/24\""
+if [[ $shared == yes ]]; then # the core is on the outer side too
+	sw link set s-core master br-out
+	outer_addresses+=", $core_addresses" core_addresses=
+	ip -n core route add 192.168.77.0/24 via "$SEGW_CORE_IP"
+fi
 ssh-keygen -q -t ed25519 -N '' -f "$work/key"
 cat >"$work/user-data" <<-YAML
 	#cloud-config
 	users:
-	  - name: admin
+	  - name: tester
 	    sudo: ALL=(ALL) NOPASSWD:ALL
 	    shell: /bin/bash
 	    ssh_authorized_keys: ["$(cat "$work/key.pub")"]
@@ -70,8 +80,8 @@ cat >"$work/network-config" <<-YAML
 	version: 2
 	ethernets:
 	  mgmt: { match: { macaddress: "52:54:00:00:00:01" }, dhcp4: true }
-	  outer: { match: { macaddress: "52:54:00:00:00:02" }, addresses: ["$SEGW_OUT_IP/24"] }
-	  core: { match: { macaddress: "52:54:00:00:00:03" }, addresses: ["$SEGW_CORE_IP/24"] }
+	  outer: { match: { macaddress: "52:54:00:00:00:02" }, addresses: [$outer_addresses] }
+	  core: { match: { macaddress: "52:54:00:00:00:03" }, addresses: [$core_addresses], optional: true }
 YAML
 genisoimage -quiet -output "$work/seed.iso" -volid cidata -joliet -rock "$work"/{user-data,meta-data,network-config}
 qemu-img create -q -f qcow2 -b "$image" -F qcow2 "$work/disk.qcow2"
@@ -81,7 +91,7 @@ ip netns exec segw qemu-kvm -machine q35 -cpu host -smp 2 -m 1536 -display none 
 	-netdev tap,id=out,ifname=tap-out,script=no,downscript=no -device virtio-net-pci,netdev=out,mac=52:54:00:00:00:02 \
 	-netdev tap,id=core,ifname=tap-core,script=no,downscript=no -device virtio-net-pci,netdev=core,mac=52:54:00:00:00:03 &
 opts=(-F none -i "$work/key" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=3 -o ServerAliveInterval=3)
-vm() { ip netns exec segw ssh "${opts[@]}" -p 2222 admin@127.0.0.1 "$@"; }
+vm() { ip netns exec segw ssh "${opts[@]}" -p 2222 tester@127.0.0.1 "$@"; }
 ping_core() { ip netns exec henb ping -c3 -i0.2 -W1 "$CORE_IP"; }
 # reaches_core COMMAND...  succeeds if a ping request arrives in the core while the command runs
 reaches_core() {
@@ -91,7 +101,7 @@ reaches_core() {
 	"$@" >/dev/null 2>&1 || true
 	wait "$dump"
 }
-outside_ssh() { ip netns exec nat ssh "${opts[@]}" "admin@$SEGW_OUT_IP" "$@"; }
+outside_ssh() { ip netns exec nat ssh "${opts[@]}" "tester@$SEGW_OUT_IP" "$@"; }
 henb() { "$LAB_DIR/strongswan/sswan.sh" henb "$@"; }
 
 soon vm true 2>/dev/null || { tail -30 "$work/console"; exit 1; }
@@ -102,9 +112,14 @@ check "the virtual machine has its addresses" test -n "$outer"
 tar -C "$work" -cf - "$(basename "$pkg")" | vm tar xf -
 p=$(basename "$pkg")
 conf() { # OUTER_IF [SSH_OUTSIDE]: writes segw.conf from the example, as a person would edit it
-	vm "cd $p && sed -e 's/^SEGW_NAME=[^ ]*/SEGW_NAME=\"$name\"/' -e 's/^OUTER_IF=.*/OUTER_IF=\"$1\"/' -e 's/^SSH_OUTSIDE=.*/SSH_OUTSIDE=\"${2:-no}\"/' segw.conf.example >segw.conf"
+	vm "cd $p && sed -e 's/^ONE_INTERFACE=\"no\"/ONE_INTERFACE=\"$shared\"/' -e 's/^OTHER_SERVICES=\"no\"/OTHER_SERVICES=\"$shared\"/' -e 's/^SEGW_NAME=[^ ]*/SEGW_NAME=\"$name\"/' -e 's/^OUTER_IF=.*/OUTER_IF=\"$1\"/' -e 's/^SSH_OUTSIDE=.*/SSH_OUTSIDE=\"${2:-no}\"/' segw.conf.example >segw.conf"
 }
 
+usable() { # everything ok; the clock may differ, since there is no NTP server here
+	local out
+	out=$(vm sudo /usr/local/libexec/segw-net check) || true
+	[[ $(grep -c '^ok' <<<"$out") -ge 8 && -z $(grep '^FAIL' <<<"$out" | grep -v clock) ]] || { echo "$out"; return 1; }
+}
 
 # --- Mistakes must be found before anything is changed
 if ! vm "sudo sh -c 'command -v nft'" >/dev/null; then
@@ -119,6 +134,10 @@ check "a SeGW address that isn't OUTER_IP is refused" prints "they must be the s
 conf eth77
 check "a wrong interface is refused" prints "eth77 doesn't have the address" vm "sudo ./$p/install.sh $p/segw.conf"
 conf "$outer"
+if [[ $shared == yes ]]; then
+	source "$LAB_DIR/test-release-shared.sh"
+	exit
+fi
 soon outside_ssh true 2>/dev/null || true
 outside_ssh sleep 15 &
 sleep 2
@@ -132,11 +151,6 @@ check "the installation works" vm "sudo ./$p/install.sh $p/segw.conf"
 ((fail == 0)) || { vm sudo journalctl -b -u segwd -u segw-net -n 30 --no-pager; exit 1; }
 echo "--- segw-net check:"
 vm sudo /usr/local/libexec/segw-net check | sed 's/^/      /' || true
-usable() { # everything ok; the clock may differ, since there is no NTP server here
-	local out
-	out=$(vm sudo /usr/local/libexec/segw-net check) || true
-	[[ $(grep -c '^ok' <<<"$out") -ge 7 && -z $(grep '^FAIL' <<<"$out" | grep -v clock) ]] || { echo "$out"; return 1; }
-}
 check "all checks are ok (except NTP, which is missing here)" usable
 check "segwd doesn't run as root" vm "test \"\$(ps -o user= -C segwd)\" = segw"
 check "the private key can't be read by others" vm "test \"\$(sudo stat -c '%a %U %G' /etc/segw/segw.key)\" = '640 root segw'"

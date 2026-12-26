@@ -1,7 +1,7 @@
 [Unit]
 Description=Route and packet filter of the HeNB Security Gateway
 Wants=network-online.target
-After=network-online.target nftables.service firewalld.service
+After=network-online.target nftables.service firewalld.service netfilter-persistent.service ufw.service docker.service
 
 [Service]
 Type=oneshot

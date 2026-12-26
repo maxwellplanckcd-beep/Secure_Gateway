@@ -27,12 +27,15 @@ fi
 if [[ $# == 1 ]]; then
 	conf=$(readlink -f "$1")
 	[[ -f $conf ]] || die "$1 not found"
-	SEGW_NAME='' SEGW_CERT='' SEGW_KEY='' SEGW_CHAIN='' HENB_CAS='' HENB_NAMES='' OUTER_IF='' OUTER_IP='' CORE_NETS='' POOL='' SSH_OUTSIDE=no
+	SEGW_NAME='' SEGW_CERT='' SEGW_KEY='' SEGW_CHAIN='' HENB_CAS='' HENB_NAMES='' OUTER_IF='' OUTER_IP='' CORE_NETS='' POOL='' SSH_OUTSIDE=no ONE_INTERFACE=no OTHER_SERVICES=no
 	. "$conf"
 	for v in SEGW_NAME SEGW_CERT SEGW_KEY HENB_CAS HENB_NAMES OUTER_IF OUTER_IP CORE_NETS POOL; do
 		[[ -n ${!v} ]] || die "$1: $v is empty"
 		# These values end up in JSON, nft and shell files.
 		[[ ${!v} =~ ^[A-Za-z0-9\ ._/:*@-]+$ ]] || die "$1: $v contains a character that isn't allowed"
+	done
+	for v in SSH_OUTSIDE ONE_INTERFACE OTHER_SERVICES; do
+		[[ ${!v} == yes || ${!v} == no ]] || die "$1: $v must be yes or no"
 	done
 	# The SeGW is known to the HeNBs by its address or by a domain name (TS 33.320 §5.2).
 	id_type=fqdn fqdn=$SEGW_NAME
@@ -48,11 +51,15 @@ if [[ $# == 1 ]]; then
 	ip -4 -o addr show dev "$OUTER_IF" 2>/dev/null | grep -qF " $OUTER_IP/" || die "$OUTER_IF doesn't have the address $OUTER_IP"
 	for net in $CORE_NETS; do
 		route=$(ip -4 route get "${net%/*}" 2>&1 || true)
-		if grep -qw "dev $OUTER_IF" <<<"$route" || grep -qi "unreachable" <<<"$route"; then
-			die "there is no route to $net except through $OUTER_IF: set up the inner network first"
+		if [[ $ONE_INTERFACE == yes ]]; then
+			grep -qw "dev $OUTER_IF" <<<"$route" || die "$net isn't reached through $OUTER_IF, but ONE_INTERFACE is yes"
+			# Otherwise the HeNBs' decrypted traffic could end up on the internet.
+			ip -4 route show to match "${net%/*}" | grep -qv '^default' || die "only the default route leads to $net: add a route for it first"
+		elif grep -qw "dev $OUTER_IF" <<<"$route" || grep -qi "unreachable" <<<"$route"; then
+			die "there is no route to $net except through $OUTER_IF: set up the inner network first (or see ONE_INTERFACE in INSTALL.md)"
 		fi
 	done
-	if [[ $SSH_OUTSIDE != yes ]] && ss -Htn state established "( src $OUTER_IP and sport = :22 )" 2>/dev/null | grep -q .; then
+	if [[ $SSH_OUTSIDE != yes && $OTHER_SERVICES != yes ]] && ss -Htn state established "( src $OUTER_IP and sport = :22 )" 2>/dev/null | grep -q .; then
 		die "somebody is logged in with SSH through $OUTER_IP, and SSH_OUTSIDE=no would lock them out"
 	fi
 	if systemctl is-active --quiet firewalld; then
@@ -70,7 +77,7 @@ id -u segw >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbi
 install -d /usr/local/bin /usr/local/libexec /usr/local/share/doc/segw
 install -m 0755 "$here/bin/segwd" "$here/bin/segwctl" /usr/local/bin/
 install -m 0755 "$here/files/segw-net" /usr/local/libexec/segw-net
-install -m 0644 "$here/files/segwd.service" "$here/files/segw-net.service" /etc/systemd/system/
+install -m 0644 "$here"/files/{segwd.service,segw-net.service,segw-net-watch.service,segw-net-watch.timer} /etc/systemd/system/
 install -m 0644 "$here/files/90-segw.conf" /etc/sysctl.d/90-segw.conf
 printf 'xfrm_user\nesp4\n' >/etc/modules-load.d/segw.conf
 install -m 0644 "$here"/*.md /usr/local/share/doc/segw/
@@ -91,17 +98,21 @@ if [[ $# == 1 ]]; then
 	chain=() cas=()
 	for f in $SEGW_CHAIN; do copy "$f" "chain-$(basename "$f")"; chain+=("/etc/segw/chain-$(basename "$f")"); done
 	for f in $HENB_CAS; do copy "$f" "trust-$(basename "$f")"; cas+=("/etc/segw/trust-$(basename "$f")"); done
+	shared=false filter=segw.nft.in
+	[[ $OTHER_SERVICES == yes ]] && shared=true filter=segw-shared.nft.in
 	set -f # HENB_NAMES contains stars
 	sed -e "s|@ID_TYPE@|$id_type|" -e "s|@FQDN@|$fqdn|" -e "s|@OUTER_IP@|$OUTER_IP|" -e "s|@POOL@|$POOL|" \
 		-e "s|@CHAIN@|$(list ${chain[@]+"${chain[@]}"})|" -e "s|@HENB_CAS@|$(list "${cas[@]}")|" \
-		-e "s|@HENB_NAMES@|$(list $HENB_NAMES)|" -e "s|@CORE_NETS@|$(list $CORE_NETS)|" \
+		-e "s|@HENB_NAMES@|$(list $HENB_NAMES)|" -e "s|@CORE_NETS@|$(list $CORE_NETS)|" -e "s|@SHARED@|$shared|" \
 		"$here/files/segwd.json.in" >/etc/segw/segwd.json
 	set +f
 	ssh='#'
 	[[ $SSH_OUTSIDE == yes ]] && ssh=''
-	sed -e "s|@OUTER_IF@|$OUTER_IF|g" -e "s|@POOL@|$POOL|g" -e "s|@CORE_NETS@|$(sed 's/  */, /g' <<<"$CORE_NETS")|g" -e "s|@SSH@|$ssh|" \
-		"$here/files/segw.nft.in" >/etc/segw/segw.nft
-	printf 'OUTER_IF="%s"\nOUTER_IP="%s"\nCORE_NETS="%s"\nPOOL="%s"\n' "$OUTER_IF" "$OUTER_IP" "$CORE_NETS" "$POOL" >/etc/segw/net.conf
+	to='oifname != "@OUTER_IF@" ' from='iifname != "@OUTER_IF@" '
+	[[ $ONE_INTERFACE == yes ]] && to='' from=''
+	sed -e "s|@TO_INNER@|$to|" -e "s|@FROM_INNER@|$from|" -e "s|@OUTER_IF@|$OUTER_IF|g" -e "s|@POOL@|$POOL|g" -e "s|@CORE_NETS@|$(sed 's/  */, /g' <<<"$CORE_NETS")|g" -e "s|@SSH@|$ssh|" \
+		"$here/files/$filter" >/etc/segw/segw.nft
+	for v in OUTER_IF OUTER_IP CORE_NETS POOL ONE_INTERFACE OTHER_SERVICES; do echo "$v=\"${!v}\""; done >/etc/segw/net.conf
 	chown root:segw /etc/segw/segwd.json
 	chmod 0640 /etc/segw/segwd.json
 	chmod 0644 /etc/segw/net.conf /etc/segw/segw.nft
@@ -113,6 +124,11 @@ nft -c -f /etc/segw/segw.nft || die "the packet filter is not good; nothing was 
 sysctl -q -p /etc/sysctl.d/90-segw.conf
 systemctl daemon-reload
 systemctl enable --quiet segw-net.service segwd.service
+if grep -qx 'OTHER_SERVICES="yes"' /etc/segw/net.conf; then
+	systemctl enable --quiet --now segw-net-watch.timer
+else
+	systemctl disable --quiet --now segw-net-watch.timer
+fi
 systemctl restart segw-net.service segwd.service || { journalctl -u segw-net -u segwd -n 20 --no-pager >&2; die "the start failed"; }
 echo "$(/usr/local/bin/segwd -version) is running."
 /usr/local/libexec/segw-net check || echo "Something above needs your attention; see INSTALL.md, 'When something is wrong'."

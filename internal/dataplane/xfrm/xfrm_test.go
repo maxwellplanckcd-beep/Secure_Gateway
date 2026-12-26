@@ -82,12 +82,14 @@ func TestStructSizes(t *testing.T) {
 // SEGW_XFRM_TEST=1 and a namespace of their own:
 //
 //	unshare -Urn env SEGW_XFRM_TEST=1 go test ./internal/dataplane/xfrm
-func newBackend(t *testing.T) *Backend {
+func newBackend(t *testing.T) *Backend { return newBackendOn(t, false) }
+
+func newBackendOn(t *testing.T, sharedHost bool) *Backend {
 	t.Helper()
 	if os.Getenv("SEGW_XFRM_TEST") != "1" {
 		t.Skip("set SEGW_XFRM_TEST=1 inside a scratch network namespace")
 	}
-	b, err := New([]netip.Prefix{netip.MustParsePrefix("172.16.0.0/24")}, netip.MustParsePrefix("10.200.0.0/24"))
+	b, err := New([]netip.Prefix{netip.MustParsePrefix("172.16.0.0/24")}, netip.MustParsePrefix("10.200.0.0/24"), sharedHost)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,6 +106,21 @@ func ip(t *testing.T, args ...string) string {
 		t.Fatalf("ip %v: %v: %s", args, err, out)
 	}
 	return string(out)
+}
+
+// TestSharedHost: others may forward to the core, but nobody may use a HeNB's address.
+func TestSharedHost(t *testing.T) {
+	const toCore, fromPool = "src 0.0.0.0/0 dst 172.16.0.0/24", "src 10.200.0.0/24 dst 0.0.0.0/0"
+	for _, shared := range []bool{false, true} {
+		newBackendOn(t, shared)
+		pol := ip(t, "xfrm", "policy")
+		if got := strings.Contains(pol, toCore); got == shared {
+			t.Errorf("shared host %v: everybody else blocked from the core: %v", shared, got)
+		}
+		if !strings.Contains(pol, fromPool) {
+			t.Errorf("shared host %v: nothing blocks plaintext from the pool:\n%s", shared, pol)
+		}
+	}
 }
 
 // TestReadBack checks with iproute2 that the kernel understood us.

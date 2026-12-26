@@ -1,0 +1,10 @@
+[Unit]
+Description=Check the machine's other packet filter every minute (HeNB Security Gateway)
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

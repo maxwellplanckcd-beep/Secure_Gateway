@@ -55,6 +55,7 @@ type state struct {
 // Backend implements dataplane.Dataplane.
 type Backend struct {
 	core, pool []netip.Prefix
+	sharedHost bool
 	nl         *conn
 	ev         *events
 	out        chan dataplane.Event
@@ -67,8 +68,10 @@ type Backend struct {
 }
 
 // New opens the kernel interface, removes all existing states and policies in this network
-// namespace, and installs the block policies.
-func New(core []netip.Prefix, pool netip.Prefix) (*Backend, error) {
+// namespace, and installs the block policies: nothing from or to pool without a tunnel, and
+// nothing forwarded to core that doesn't come out of a tunnel. With sharedHost, others may
+// forward packets to core through this machine, as long as they don't use an address of pool.
+func New(core []netip.Prefix, pool netip.Prefix, sharedHost bool) (*Backend, error) {
 	nl, err := dial()
 	if err != nil {
 		return nil, err
@@ -79,7 +82,7 @@ func New(core []netip.Prefix, pool netip.Prefix) (*Backend, error) {
 		return nil, err
 	}
 	b := &Backend{
-		core: core, pool: []netip.Prefix{pool}, nl: nl, ev: ev,
+		core: core, pool: []netip.Prefix{pool}, sharedHost: sharedHost, nl: nl, ev: ev,
 		out: make(chan dataplane.Event, 1024), stop: make(chan struct{}),
 		states: map[key]*state{}, routes: map[netip.Addr]uint32{},
 	}
@@ -478,8 +481,10 @@ func (b *Backend) blockPolicies() error {
 		block(policyIn, p, any4)
 		block(policyFwd, p, any4)
 	}
-	for _, c := range b.core {
-		block(policyFwd, any4, c)
+	if !b.sharedHost {
+		for _, c := range b.core {
+			block(policyFwd, any4, c)
+		}
 	}
 	return errors.Join(errs...)
 }
