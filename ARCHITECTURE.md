@@ -142,7 +142,7 @@ HeNB ═══► [outer port]                                            [core 
 
 | Process | Mode | Runs as | Privileges needed | Why |
 |---|---|---|---|---|
-| `segwd` | K | user `segw` | `CAP_NET_BIND_SERVICE`, `CAP_NET_ADMIN` | bind UDP 500; install XFRM states and policies |
+| `segwd` | K | user `segw` | `CAP_NET_BIND_SERVICE`, `CAP_NET_ADMIN` | bind UDP 500; install XFRM states and policies, and ARP entries (§8.7) |
 | `segwd` | D | user `segw` | `CAP_NET_BIND_SERVICE` | bind UDP 500. No XFRM, no kernel ESP |
 | `segw-dp` | D | root (v1) | hugepages, `/dev/vhost-net`, NIC access | DPDK EAL, virtio_user exception path |
 
@@ -529,7 +529,8 @@ The config file is JSON (`encoding/json`, no external parser). Durations are str
   "core_prefixes": ["172.16.0.0/24"],
   "revocation": { "mode": "both", "strict": true, "use_cert_urls": true,
                   "crl_urls": [], "ocsp_url": "", "http_timeout": "5s" },
-  "dataplane":  { "type": "xfrm", "dpdk_socket": "/run/segw/dp.sock", "heartbeat": "1s" },
+  "dataplane":  { "type": "xfrm", "dpdk_socket": "/run/segw/dp.sock", "heartbeat": "1s",
+                  "core_interface": "s-core", "answer_arp": false },
   "dos":        { "cookie_threshold": 30, "cookie_threshold_ip": 3, "half_open_timeout": "30s" },
   "timers":     { "dpd_delay": "30s", "retransmit_timeout": "4s", "retransmit_base": 1.8,
                   "retransmit_tries": 5 },
@@ -539,7 +540,7 @@ The config file is JSON (`encoding/json`, no external parser). Durations are str
 ```
 
 - **Proposal strings** use a small syntax of our own: `<encr><keybits>[gcm16]-prf<hash>-<group>` for IKE, and `<encr><keybits>gcm16-<esn|noesn>` for ESP. `segwd` refuses to start on unknown tokens.
-- **Validation** at start-up covers: files readable; private key matches certificate; `henb_cas` non-empty; pool and core prefixes don't overlap; static addresses inside the CIDR; `child_hard_packets` < 2³².
+- **Validation** at start-up covers: files readable; private key matches certificate; `henb_cas` non-empty; pool and core prefixes don't overlap; static addresses inside the CIDR; `child_hard_packets` < 2³²; with `answer_arp` in mode K, `core_interface` exists and the pool route doesn't lead to it (§8.7).
 
 ### 6.13 Management API
 
@@ -603,6 +604,7 @@ Rules every backend must follow, checked by one shared conformance test suite ru
 5. `Mapping` is reported only for packets that passed the ESP integrity check.
 6. `FirstUse` is reported once per inbound SA, on its first successfully decrypted packet.
 7. `Keymat` slices handed to `AddSA` may be zeroed by the caller after the call returns. The dpdk backend keeps its own copy for resync (§12.3).
+8. With `answer_arp` on, the backend answers ARP on the core side for exactly those inner addresses that have a route. Answers start with `SetRoute` and end with `DelRoute` or `Flush`. With it off, the backend never answers for an inner address (§8.7).
 
 ## 8. Mode K: kernel XFRM backend
 
@@ -641,6 +643,7 @@ ip xfrm policy add src I/32 dst C   dir fwd tmpl src H dst S proto esp reqid R m
 - `net.ipv4.ip_forward = 1`.
 - **A route must cover the inner pool**, e.g. `ip route add 10.200.0.0/24 dev <outer>`. Without one, packets from the core to inner addresses fail the route lookup before the XFRM `out` policy is consulted.
 - With `rp_filter = 1`, keeping the pool route on the outer interface also lets decrypted packets pass reverse-path checks. If decrypted packets go missing, check `rp_filter` first.
+- **The core needs a way back too:** either a route to the inner pool through the SeGW's core address, or ARP answers from the SeGW (§8.7).
 
 ### 8.4 Filtering (§4.4.3)
 
@@ -679,6 +682,43 @@ There is no `FirstUse` event in mode K. The backend polls the new inbound state'
 - **Verify every struct's size and field offsets against a small C program** (`sizeof`/`offsetof`). Target amd64 only.
 - Attributes are 4-byte aligned. Request `NLM_F_ACK` and read the `NLMSG_ERROR` reply for every change.
 - `github.com/vishvananda/netlink` may be used **only in tests**, as an oracle that reads back what you installed. It is never a runtime dependency.
+
+### 8.7 The way back: ARP answers for the inner addresses
+
+**The problem.** A HeNB's packets reach the MME with the inner IP as their source. The MME must send its answers to the SeGW, because no machine in the core network has that address. There are two ways to get them there:
+
+| | On the MME and S-GW | On the SeGW |
+|---|---|---|
+| **Route** (preferred) | a route to the inner pool through the SeGW's core address | nothing |
+| **ARP answers** (`answer_arp`) | nothing | answers ARP requests for the inner addresses with its own MAC address (proxy ARP, RFC 1027) |
+
+ARP answers are for core hosts whose routing can't be changed. They help only if the host is in the same Ethernet segment as the SeGW's core interface **and** sends ARP requests for the inner address itself. A host that sends the packets to its default gateway needs a route there.
+
+```
+MME                                   SeGW, core interface                    HeNB
+ │ ◄──────────── S1 packet from 10.200.0.1 ──────── decrypted ◄═══════ ESP ════ │
+ │ ARP: who has 10.200.0.1? ─────────► route for 10.200.0.1? yes                │
+ │ ◄──────── 10.200.0.1 is at <MAC of the SeGW>                                 │
+ │ answer to 10.200.0.1 ─────────────► XFRM `out` policy, encrypt ═══ ESP ════► │
+```
+
+**Mode K** uses the kernel's proxy ARP with one entry per HeNB, the same as `ip neigh add proxy 10.200.0.1 dev s-core`:
+- Send `RTM_NEWNEIGH` on a `NETLINK_ROUTE` socket: `ndmsg` with family `AF_INET`, the index of the core interface and the flag `NTF_PROXY`, plus the attribute `NDA_DST` with the inner IP. `RTM_DELNEIGH` removes the entry.
+- The kernel answers only if all of these hold:
+  - forwarding is on for the core interface
+  - the entry exists on the interface where the request arrived
+  - the route to the inner IP leads to a **different** interface; the pool route on the outer interface (§8.3) does that
+- Set `net.ipv4.neigh.<core>.proxy_delay` to 0. The default delays each answer by a random time of up to 0.8 s.
+- Don't use `net.ipv4.conf.<core>.proxy_arp = 1`. It answers for every address that the SeGW can reach through another interface, not only for HeNBs.
+- **If outer and core are the same interface** (not planned for v1), the third condition fails. Point the pool route to an empty `dummy` interface then. XFRM takes the packets before they get there.
+
+**Mode D** answers from the route table of `segw-dp` (§9.5). There it is switched on with `--answer-arp` (§9.12).
+
+**Security.** An ARP answer attracts traffic, so:
+- it is off by default
+- it covers only inner addresses with an active session, never the whole pool
+- it is given only on the core side, never on the outer interface
+- the pool must not overlap with addresses that are in use in the core network
 
 ---
 
@@ -749,7 +789,7 @@ control thread  : rte_thread_create_control(): IPC server, SA/route table writes
 
 ### 9.4 Outbound pipeline (core → outer)
 
-1. **Ethernet and IPv4 checks** as above. Inner source ∈ core prefixes.
+1. **Ethernet and IPv4 checks** as above, except that ARP goes to the main lcore's responder and not to the kernel (§9.5). Inner source ∈ core prefixes.
 2. **Route lookup:** look up the inner destination in the route table (hash keyed by inner IP) to get the outbound SA. Miss → drop (counted).
 3. **TTL:** decrement and update the checksum. Hard limit reached or SA dead → drop.
 4. **Sequence number:** `seq = atomic_fetch_add(&sa->seq, 1) + 1`, using C11 atomics or DPDK's `rte_stdatomic.h` wrappers. If `seq` would pass 0xFFFFFFFF → drop. The hard packet limit should already have stopped the SA (RFC 4303 §3.3.3).
@@ -769,7 +809,11 @@ control thread  : rte_thread_create_control(): IPC server, SA/route table writes
 ### 9.5 Punt path
 - **Outer → kernel:** classified IKE, ARP and ICMP packets pass a per-worker `rte_meter` srTCM policer (for example 2,000 pps in total, split across workers). They then go to the punt ring, and the main lcore sends them to the virtio_user port.
 - **Kernel → outer:** the main lcore reads the virtio_user port and transmits on the outer port (its own TX queue). Only ARP and IPv4 frames are accepted.
-- **Core port ARP:** the main lcore answers ARP requests for the core-port IP itself. Neighbour resolution in v1 is static next-hop MACs (§9.9).
+- **Core port ARP:** the main lcore answers ARP requests itself. Workers hand it the frames through a ring of their own; when that ring is full, they drop the frame and count it.
+  - **Accepted requests:** at least 28 bytes after the Ethernet header, hardware type 1, protocol type 0x0800, address lengths 6 and 4, operation 1 (request), and a sender MAC that is unicast and equals the Ethernet source. Everything else is dropped and counted.
+  - **Answered addresses:** the core-port IP; with `--answer-arp` also every inner IP in the `route` table (§8.7). Other addresses get no answer.
+  - **Reply:** operation 2, sent only to the requester, with the core port's MAC as the sender, padded to 60 bytes.
+  - Neighbour resolution in v1 is static next-hop MACs (§9.9).
 
 ### 9.6 ESP and crypto details
 
@@ -799,7 +843,7 @@ control thread  : rte_thread_create_control(): IPC server, SA/route table writes
 | `route` | inner IPv4 → outbound `struct sa *` | same |
 | core prefixes | prefix → allowed | small array, or `rte_lpm` with `rte_lpm_rcu_qsbr_add` |
 
-Readers are lock-free. Only the control thread writes. A deleted SA is freed (session freed, memory zeroed) only after the RCU grace period, through the hash's RCU defer queue.
+Readers are lock-free: the workers, and the main lcore for ARP answers (§9.5), so it reports its quiescent state too. Only the control thread writes. A deleted SA is freed (session freed, memory zeroed) only after the RCU grace period, through the hash's RCU defer queue.
 
 `struct sa` holds:
 - SPI, direction, flags
@@ -818,13 +862,15 @@ Readers are lock-free. Only the control thread writes. A deleted SA is freed (se
 
 ### 9.9 Neighbours (v1)
 - Static next-hop MAC per port, from command-line arguments.
-- The outer side's ARP is handled by the kernel through the punt path. The core side's ARP for the core-port IP is answered by the main lcore.
+- The outer side's ARP is handled by the kernel through the punt path. The core side's ARP is answered by the main lcore (§9.5).
+- One next-hop MAC on the core side is enough for a router or a single core host. If the MME and the S-GW are both directly in the SeGW's core segment, v1 needs one MAC per host (for example a repeatable `--core-neigh IP=MAC`) or dynamic resolution.
 - Dynamic resolution (ARP snooping, or reading the kernel neighbour table over netlink) is post-v1.
 
 ### 9.10 Counters and telemetry
 - Per-lcore counters:
   - rx/tx per port
   - punted, punt-policed
+  - ARP on the core port: answered, not ours, malformed, ring full
   - `esp_in_ok`; drops for no-SA, replay, auth, trailer, spoof/policy, TTL
   - `esp_out_ok`; drops for no-route, MTU, sequence exhausted
   - mbuf and crypto enqueue failures
@@ -841,6 +887,7 @@ EAL arguments, then `--`, then application arguments:
 - `--outer-ip`, `--outer-nexthop-mac`
 - `--core-ip`, `--core-nexthop-mac`
 - `--ipc-socket` (default `/run/segw/dp.sock`), `--ipc-uid` (uid allowed to connect)
+- `--answer-arp` (off by default)
 - `--punt-pps`, `--replay-window-max`, `--max-sas`, `--heartbeat-timeout-ms`
 
 Dynamic state (SAs, routes, core prefixes) arrives only over IPC.
@@ -1027,6 +1074,7 @@ A CRL refresh, an OCSP re-check, `PUT /v1/deny/{identity}`, or `DELETE /v1/sessi
 | An authenticated HeNB spoofing another inner source | inbound policy: inner source must equal that SA's inner IP (XFRM `in`/`fwd` policy; DP step 11) |
 | A HeNB claiming another identity at S1 or at the HeMS | binding API (§6.9), used by the HeNB GW and HeMS (§4.4.9, §4.4.4) |
 | NAT mapping hijack with spoofed UDP | address updates only from authenticated IKE (§6.3) or ICV-verified ESP (`MAPPING`, then `segwd` decides) |
+| ARP answers attracting traffic meant for another machine | off by default; only for inner addresses with an active session, only on the core side; the pool must not overlap with the core (§8.7) |
 | Unauthenticated traffic reaching the core | DP classifier drops everything except ESP/IKE/ARP/ICMP; nftables in mode K |
 | A local user abusing the IPC socket | 0660 permissions, `SO_PEERCRED` uid check, a single client |
 | Key leakage through logs, core dumps or swap | no keys in logs (key logging only in `keylog` builds); core dumps disabled; DP zeroes keymat after session creation |
@@ -1072,6 +1120,7 @@ A CRL refresh, an OCSP re-check, `PUT /v1/deny/{identity}`, or `DELETE /v1/sessi
 | `segwd` crash | data plane fails closed after 3 s | HeNBs reconnect after the restart (§11.7) |
 | IPC socket stalls | heartbeats missed | fail closed, then reconnect and resync |
 | CRL/OCSP unreachable | revocation unknown | `strict`: reject new HeNBs; otherwise soft-fail, count, log (O8) |
+| The core has no way back to the inner pool | the HeNB's packets reach the MME, no answers return, S1 doesn't come up | not visible to IKE: the tunnel stays up, only the outbound SA's counters stay at 0; add the route or switch on `answer_arp` (§8.7) |
 | Inner pool exhausted | new HeNBs get no address | `INTERNAL_ADDRESS_FAILURE`, counted, alarm |
 | SeGW certificate expires | every HeNB rejects the SeGW | metric for days until expiry; alarm well before |
 | SeGW clock unsynchronised | wrong validity decisions | health check reports it; alarm |
@@ -1111,6 +1160,7 @@ Prometheus text exposition, written by `internal/metrics` without client librari
 
 - **No-NAT variant:** `henb0` sits directly on 198.51.100.0/24, as 198.51.100.10.
 - **Mode D:** `s-out` and `s-core` carry no IP addresses (§9.2). `segw-tap` holds 198.51.100.1 and the MAC of `s-out`. The DP's outer next hop is `nat-out` (one static MAC). In the core netns, 172.16.0.1 is answered by the DP's ARP responder.
+- **Core without a route** (PLAN A6): `core` gets `10.200.0.0/24 dev c0` instead of the route through 172.16.0.1, so it looks for the HeNBs with ARP. This tests `answer_arp` (§8.7).
 - **Several strongSwan instances on one host** (the HeNB emulator, the PLAN A1 reference SeGW, and the system's own strongSwan) would clash on `/run/strongswan`, where charon keeps its PID file and default sockets. `lab/strongswan/sswan.sh` starts each lab charon in its namespace with a private tmpfs on `/run/strongswan`, its settings from `STRONGSWAN_CONF`, and its own vici socket under `/run/segw-lab/` (details in `lab/README.md`).
 
 ## 16. Open decisions
@@ -1127,6 +1177,7 @@ Prometheus text exposition, written by `internal/metrics` without client librari
 | O8 | Strict vs soft-fail revocation | Strict |
 | O9 | Capacity targets (HeNB count, Gbps, tunnel set-up rate) | Measured in Milestone G |
 | O10 | IPv6 outer and inner | Post-v1 |
+| O11 | Whether the SeGW answers ARP for the inner addresses, or the core gets a route to the pool (§8.7) | Route; `answer_arp` off |
 
 ## 17. References
 
@@ -1143,10 +1194,11 @@ Prometheus text exposition, written by `internal/metrics` without client librari
   - RFC 4868 (HMAC-SHA-256/384/512 in IPsec)
   - RFC 5280 (X.509/CRL), RFC 6960 (OCSP; obsoletes RFC 2560, which TS 33.320 cites)
   - RFC 6040 (ECN in tunnels)
+  - RFC 826 (ARP), RFC 1027 (proxy ARP)
   - Stretch: RFC 4739, RFC 4187, RFC 4806
 - **DPDK (doc.dpdk.org):**
   - Programmer's Guide: EAL, Mbuf, Mempool, Hash, LPM, RCU, Cryptodev, IPsec library
   - How-to: "Virtio_user as Exception Path"
   - NIC guides: AF_PACKET, AF_XDP
   - Crypto guides: AESNI-MB, OpenSSL
-- **Linux:** `<linux/xfrm.h>`, `<linux/udp.h>`, `ip-xfrm(8)`, `nft(8)`.
+- **Linux:** `<linux/xfrm.h>`, `<linux/udp.h>`, `ip-xfrm(8)`, `ip-neighbour(8)`, `arp(7)`, `rtnetlink(7)`, `nft(8)`.

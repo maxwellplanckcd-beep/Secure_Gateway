@@ -38,6 +38,7 @@ v1 is done when all of these hold:
 - Every TS 33.320 negative case in §12.3 is rejected and counted.
 - CRL and OCSP revocation work, including kicking a revoked active HeNB.
 - The management API serves sessions, the deny list, and the identity ↔ inner IP binding. Metrics are exported.
+- A core host without a route to the inner pool can still answer the HeNBs, because the SeGW answers ARP for their inner addresses (ARCH §8.7). This works in both modes.
 - `segw-dp` can be restarted without dropping IKE SAs (resync). A dead `segwd` makes the data plane fail closed.
 - srsENB + srsUE (ZMQ) run S1 and user traffic to Open5GS through the SeGW.
 - A performance report compares mode K and mode D on real NICs.
@@ -234,7 +235,7 @@ These are estimates for someone learning both languages; they will move. Milesto
 ### A5. Child SA, CP payload, pool, registry (1–2 weeks), ARCH §6.8–6.9, §7
 - [ ] ESP proposal selection (AES-GCM-16, No ESN), inbound SPI allocation (≥ 256), traffic-selector narrowing, `CFG_REPLY`, KEYMAT split.
 - [ ] `internal/pool` (static map + dynamic range + hold time), `internal/registry`.
-- [ ] `internal/dataplane`: the interface, the `fake` backend, and the **shared conformance test suite** (ARCH §7 rules 1–7).
+- [ ] `internal/dataplane`: the interface, the `fake` backend, and the **shared conformance test suite** (ARCH §7 rules 1–8). For rule 8, the `fake` backend records which inner addresses it would answer ARP for.
 - [ ] Session replacement for the same identity / `INITIAL_CONTACT`, with the old-actor termination handshake (ARCH §6.2).
 - [ ] Error notifies: `FAILED_CP_REQUIRED`, `INTERNAL_ADDRESS_FAILURE`, `TS_UNACCEPTABLE`, `NO_PROPOSAL_CHOSEN`.
 
@@ -257,18 +258,28 @@ These are estimates for someone learning both languages; they will move. Milesto
   - `UDP_ENCAP_ESPINUDP` on 4500
   - bypass policies on both IKE sockets
 - [ ] Lab: `ip_forward`, the pool route, and the nftables ruleset from ARCH §8.4 (`lab/nft/segw-k.nft`).
+- [ ] ARP answers for the inner addresses (ARCH §8.7), switched on with `dataplane.answer_arp`:
+  - a second netlink socket, `NETLINK_ROUTE`: `RTM_NEWNEIGH` / `RTM_DELNEIGH` with the flag `NTF_PROXY`, one entry per HeNB, on the core interface
+  - add the entry as the last step of `SetRoute` and remove it as the first step of `DelRoute`; `Flush` removes all entries inside the pool, also those left by a crashed `segwd`
+  - set `proxy_delay` of the core interface to 0 (the default delays each answer by up to 0.8 s)
+  - refuse to start if the pool route leads to the core interface, because the kernel then never answers
+- [ ] Lab: a switch for `lab/netns-up.sh` that gives `core` the pool as a directly connected network (`10.200.0.0/24 dev c0`) instead of the route through the SeGW. `core` then looks for the HeNBs with ARP, like a real MME without a route.
 - [ ] Run the conformance suite against `xfrm` (root, inside the netns).
-- [ ] Test oracle: read state back with `ip xfrm state` / `ip xfrm policy`. `vishvananda/netlink` is allowed in tests only.
+- [ ] Test oracle: read state back with `ip xfrm state` / `ip xfrm policy` / `ip neigh show proxy`. `vishvananda/netlink` is allowed in tests only.
 
-**Learn:** system calls, netlink framing and attributes, C struct layout in Go, capabilities, cleaning up after partial failure.
+**Learn:** system calls, netlink framing and attributes, C struct layout in Go, capabilities, cleaning up after partial failure, ARP and proxy ARP.
 
 **Done when:**
 - `ping` both ways between `henb` and `core` works without NAT and through the `nat` namespace.
 - `tcpdump -ni s-out` shows only IKE and ESP / UDP 4500.
 - A plaintext packet injected on `s-out` with a spoofed inner source is dropped.
-- After teardown, zero XFRM states and policies remain.
+- After teardown, zero XFRM states, policies and proxy ARP entries remain.
+- With the lab switch above:
+  - `answer_arp` off: `core` gets no ARP answer and can't reach the HeNB (this proves that the test works)
+  - `answer_arp` on: ping works both ways, and `tcpdump -eni s-core arp` shows the answer with the MAC address of `s-core`
+  - no answer for a pool address without a session, for the address of a HeNB that has disconnected, or for a request that arrives on `s-out`
 
-**Review focus:** netlink error handling, struct layout, cleanup paths.
+**Review focus:** netlink error handling, struct layout, cleanup paths, no ARP answer without a session.
 
 ### A7. Lifecycle (2–3 weeks), ARCH §6.4–6.5, §11.2–11.5
 - [ ] INFORMATIONAL: DPD reply, Delete IKE, Delete ESP (with the paired response).
@@ -373,10 +384,14 @@ These are estimates for someone learning both languages; they will move. Milesto
   - the `virtio_user` port; script the `segw-tap` IP and MAC setup
   - punt ring, main-lcore slow-path loop
   - `rte_meter` policer
-- [ ] Core-port ARP responder. Remove the static neighbours on the outer side; the kernel now does ARP through the TAP.
+- [ ] Core-port ARP responder (ARCH §9.5):
+  - a pure function in `dp/src/lib/` that checks a request and builds the reply; cmocka tests and a libFuzzer target
+  - in this phase it answers only for the core-port IP; the inner addresses follow in B3 and C2
+- [ ] Remove the static neighbours on the outer side; the kernel now does ARP through the TAP.
 
 **Done when:**
 - `ping 198.51.100.1` from `henb` gets exactly one reply.
+- `arping -I c0 172.16.0.1` from `core` gets exactly one reply per request, and a request for an unknown address gets none.
 - `segwd` from Milestone A, running with the **fake** backend and bound on `segw-tap`, completes IKE with strongSwan through the punt path.
 - An hping3 flood to UDP 500 raises the policer counter without reducing forwarding throughput.
 
@@ -389,6 +404,7 @@ These are estimates for someone learning both languages; they will move. Milesto
   Add cmocka tests, plus a fuzz target on trailer parsing.
 - [ ] Cryptodev: `crypto_aesni_mb` (or `crypto_openssl`), sessions, op pool, per-burst enqueue/drain (ARCH §9.6 RCU rule).
 - [ ] Inbound and outbound pipelines (ARCH §9.3, §9.4). SAs come from `lab/static-sa.conf`, read at start-up; there is no IPC yet.
+- [ ] `--answer-arp`: the ARP responder also answers for every inner address in the route table (here: from `lab/static-sa.conf`).
 - [ ] Lab peer: the kernel XFRM in `henb`, set up by `lab/static-xfrm.sh` with the same keys and no IKE, in a raw-ESP variant and a UDP-encapsulated variant.
 - [ ] Wireshark ESP SA entries for both directions.
 
@@ -396,6 +412,7 @@ These are estimates for someone learning both languages; they will move. Milesto
 
 **Done when:**
 - ping and iperf3 work between `henb` and `core` over ESP, raw and UDP-encapsulated, and Wireshark decrypts them.
+- With the lab switch from A6 (`core` has no route through the SeGW), ping works with `--answer-arp` and fails without it.
 - A replayed packet (tcpreplay) is dropped and counted.
 - Traffic with a spoofed inner source is dropped (policy counter). To create it, a `henb` XFRM policy `src 0.0.0.0/0` lets `ping -I <other address>` be encrypted.
 - With NAT-T, `ping -M do -s 1410 <henb inner>` from `core` passes (1,438-byte inner packet), and `-s 1411` is dropped and counted as MTU.
@@ -421,6 +438,7 @@ These are estimates for someone learning both languages; they will move. Milesto
   - `rte_hash` with `RTE_HASH_EXTRA_FLAGS_RW_CONCURRENCY_LF` + `rte_hash_rcu_qsbr_add`
   - workers register and report quiescent state
   - deferred free: crypto session freed, memory zeroed
+  - the main lcore registers as a reader too, because its ARP responder looks up the route table
 - [ ] Handle every request; raise the EXPIRE / MAPPING / FIRST_USE events.
 - [ ] `cmd/dpctl` (Go) drives the IPC by hand. Replace B3's static SA file with dpctl scripts.
 
@@ -428,6 +446,7 @@ These are estimates for someone learning both languages; they will move. Milesto
 
 **Done when:**
 - SAs are added and deleted during full-rate iperf3 with no crash and no leak; a delete stops traffic immediately.
+- With `--answer-arp`, ARP answers for an inner address start with ROUTE_SET and stop with ROUTE_DEL or FLUSH.
 - QUERY_SA counters agree with iperf3.
 - 3 s of IPC silence triggers the watchdog FLUSH.
 
@@ -441,7 +460,7 @@ These are estimates for someone learning both languages; they will move. Milesto
 
 ### C4. Integration (1 week), ARCH §11.1, §11.6–11.7
 - [ ] `segwd` with `dataplane.type = "dpdk"`, bound on `segw-tap`.
-- [ ] Re-run the Milestone A end-to-end tests in mode D: attach, NAT, rekey, DPD, replacement.
+- [ ] Re-run the Milestone A end-to-end tests in mode D: attach, NAT, rekey, DPD, replacement, ARP answers.
 - [ ] Chaos tests:
   - `kill -9 segw-dp` during iperf3 → resync, traffic returns
   - `kill -9 segwd` → fail closed, then the HeNB reconnects after the restart
@@ -479,7 +498,7 @@ These are estimates for someone learning both languages; they will move. Milesto
 ## 8. Milestone E: Operations (2–3 weeks)
 
 ### E1. Config, logging, metrics, health
-- [ ] Complete config validation (ARCH §6.12).
+- [ ] Complete config validation (ARCH §6.12), including `answer_arp` and `core_interface`.
 - [ ] Structured `slog` fields.
 - [ ] The Prometheus text exposition writer and the metrics in ARCH §14, including DP stats re-exported from GET_STATS.
 - [ ] `/v1/health`, including clock sync: read the kernel's `STA_UNSYNC` status with `unix.Adjtimex`.
@@ -491,6 +510,7 @@ These are estimates for someone learning both languages; they will move. Milesto
 - [ ] systemd units with the hardening in ARCH §12.4, the `segw` user and group, a tmpfiles entry for `/run/segw`, a hugepage setup step.
 - [ ] Release builds never set the `keylog` tag; CI checks that.
 - [ ] `docs/runbook.md`: start/stop order, rotating the SeGW certificate, updating CAs and the deny list, DP restart, reading the metrics, a troubleshooting table.
+  - One row for a missing way back: the HeNB's packets reach the MME, but nothing returns. If `tcpdump -ni <core interface> arp` shows `who-has <inner IP>` without an answer, add the route on the MME or switch on `answer_arp`.
 
 **Done when:**
 - A fresh VM install following the runbook works.
@@ -506,7 +526,7 @@ These are estimates for someone learning both languages; they will move. Milesto
 - [ ] srsRAN 4G eNB + srsUE over ZMQ (no radio) on the HeNB side. strongSwan holds the tunnel, and srsENB binds S1 to the inner IP.
 - [ ] Open5GS, either:
   - locally in the `core` namespace (container or build), or
-  - the lab Open5GS host, with a return route to `10.200.0.0/24`.
+  - the lab Open5GS host, with a return route to `10.200.0.0/24`. If you can't change its routing and it looks for the HeNBs with ARP in the SeGW's core network, use `answer_arp` instead.
 - [ ] Keep UE packets ≤ 1,402 bytes, by setting the PDN MTU, or rely on the MSS clamp for TCP (ARCH §9.6).
 - [ ] Tests:
   - S1 Setup over the tunnel; UE attach; ping and iperf3 from the UE
@@ -552,7 +572,7 @@ srsENB behaves as a macro eNB, which is fine: the SeGW doesn't depend on the eNB
 - IPv6, outer and inner.
 - PKCS#11 / HSM behind `crypto.Signer`.
 - Inline crypto offload (`rte_security`) on NICs that support it.
-- High availability with SA and sequence-number sync.
+- High availability with SA and sequence-number sync. With `answer_arp`, the machine that takes over must also announce the inner addresses (gratuitous ARP), or the core keeps sending to the old MAC address.
 - Dynamic neighbour resolution in the DP.
 - Operator PKI enrolment for HeNBs (CMPv2, TS 33.310), which HeNB-to-HeNB X2 over IPsec needs.
 
@@ -566,7 +586,7 @@ srsENB behaves as a macro eNB, which is fine: the SeGW doesn't depend on the eNB
 |---|---|---|
 | Unit | pure functions: encoders, crypto helpers, replay window, trailer, IPC codecs, pool | every phase |
 | Golden vectors | strongSwan reference keys and messages (A1); cross-language IPC vectors (C1) | A2–A4, C1 |
-| Fuzz | every decoder in Go and C, SK decrypt path, IKE fragment reassembly, classify | A2, A9, B2, B3, C1 |
+| Fuzz | every decoder in Go and C, SK decrypt path, IKE fragment reassembly, classify, ARP requests | A2, A9, B2, B3, C1 |
 | Conformance | one suite run against every Dataplane backend (ARCH §7) | A5, A6, C3 |
 | Integration (lab) | netns topology, strongSwan / libreswan HeNBs, NAT and no-NAT | A3 onwards |
 | Negative / conformance | the TS 33.320 matrix (§12.3) | A9, re-run in C4 |
@@ -644,7 +664,7 @@ ninja -C dp/build clang-tidy
 | A2–A7 | RFC 7296 (main reference). RFC 5282, 5903, 8031, 3526, 6989 for A3–A4; RFC 7427 for A4; RFC 7383 for A9 |
 | A3 onwards | *100 Go Mistakes and How to Avoid Them* (concurrency chapters first) |
 | A4, A8 | RFC 5280, RFC 6960; TS 33.320 §5.2, §7.2–7.5; TS 33.310 §6.1 (download) |
-| A6 | `ip-xfrm(8)`, `<linux/xfrm.h>`, the netlink man page `netlink(7)` |
+| A6 | `ip-xfrm(8)`, `<linux/xfrm.h>`, the netlink man page `netlink(7)`; for ARP: RFC 826, RFC 1027 (proxy ARP), `arp(7)`, `rtnetlink(7)`, `ip-neighbour(8)` |
 | B0 | *Modern C* (Gustedt); SEI CERT C rules for memory and integers |
 | B1–C2 | DPDK Programmer's Guide (EAL, Mbuf, Mempool, Hash, LPM, RCU, Cryptodev, IPsec library); the l2fwd and l3fwd examples; the "Virtio_user as Exception Path" how-to |
 | B3 | RFC 4303, RFC 3948, RFC 4106, RFC 6040 |
@@ -654,9 +674,10 @@ ninja -C dp/build clang-tidy
 
 ## 15. Open decisions to resolve along the way
 
-See ARCH §16 (O1–O10). The earliest needed:
+See ARCH §16 (O1–O11). The earliest needed:
 - **O1** (algorithms): before A3 freezes the suite.
 - **O2** (certificate profile): before A4.
 - **O4** (more than 4 certificates): in A4.
+- **O11** (ARP answers for the inner addresses): in A6.
 - **O6** (DF / PMTU): in D2.
 - **O7** (binding consumer): before E2.
