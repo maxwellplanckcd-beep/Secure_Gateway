@@ -57,33 +57,23 @@ A good reading order is one attach from top to bottom: `server.dispatchInit` →
 
 ## 3. Run it for real
 
-Tested on Fedora 45 with kernel 7.3, inside network namespaces. The systemd unit has been checked
-with `systemd-analyze`, and `segwd` has run under its system-call filter, but the unit itself has
-never been installed on a machine.
+`scripts/release.sh 0.5.0` runs all checks and builds an installable package in `dist/`. The package has
+its own guide for installation and operation: [INSTALL.md](../deploy/release/INSTALL.md).
 
-```bash
-go build -o /usr/local/bin/ ./cmd/segwd ./cmd/segwctl
-useradd --system --no-create-home segw
-install -d -o root -g segw -m 0750 /etc/segw
-install -o root -g segw -m 0640 deploy/segwd.json segw.crt segw.key vendor-root.crt /etc/segw/
-install -m 0644 deploy/90-segw.conf /etc/sysctl.d/ && sysctl --system
-install -m 0644 deploy/segwd.service /etc/systemd/system/
-ip route add 10.200.0.0/24 dev <outer interface>      # §8.3; make it permanent in your network setup
-segwd -config /etc/segw/segwd.json -check             # finds most mistakes before the start
-systemctl enable --now segwd
-```
+| In the package | From | What it is |
+|---|---|---|
+| `bin/` | `cmd/segwd`, `cmd/segwctl` | static programs, never built with `-tags keylog` |
+| `segw-pki` | `deploy/release/` | makes real CAs, the SeGW's certificate and HeNB certificates; `mkpki` is for the lab only |
+| `install.sh`, `uninstall.sh`, `segw.conf.example` | `deploy/release/` | one settings file becomes `segwd.json`, the packet filter and the route |
+| `segw-net` | `deploy/release/` | sets the route and loads the packet filter before segwd starts; `segw-net check` finds problems |
 
-1. **Edit `/etc/segw/segwd.json`** first: names, addresses, `core_prefixes`, `pool`, the vendor's CA.
-2. **Load a packet filter.** Start from `lab/nft/segw-k.nft` and change the interface names and
-   prefixes. It drops everything except IKE, ESP and a little ICMP, so add your SSH access first.
-3. **Use NTP.** With a wrong clock, valid certificates are refused and expired ones accepted.
-4. **Set the HeNBs' rekey times below the hard limits here:** Child SA below 2 h, IKE SA below 8 h.
-   This SeGW never starts a rekey. A HeNB that doesn't rekey in time is disconnected.
+`lab/test-release.sh` installs a package on a fresh virtual machine and connects a HeNB to it, then
+reboots, upgrades and uninstalls.
 
 ## 4. Operate it
 
-`segwctl` uses `127.0.0.1:9180` unless told otherwise; with the example config it is
-`segwctl -api unix:/run/segw/api.sock`, and needs membership in the group `segw`.
+`segwctl` uses `/run/segw/api.sock` if it exists, else `127.0.0.1:9180`. The socket is for root and
+the group `segw`.
 
 | Task | Command |
 |---|---|
@@ -151,6 +141,7 @@ stay, so nothing leaves unencrypted. To remove them on a machine that is no long
 scripts/check.sh            # format, vet, staticcheck, unit tests with -race, kernel tests, govulncheck
 LAB=1 scripts/check.sh      # plus the lab tests
 lab/rootless.sh lab/test-segwd.sh soak 300
+lab/rootless.sh lab/test-release.sh IMAGE dist/segw-0.5.0-linux-amd64.tar.gz    # needs KVM and a cloud image
 go test ./internal/ike/sa -run xxx -fuzz FuzzPayloads -fuzztime 1h
 ```
 

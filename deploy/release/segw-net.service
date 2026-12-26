@@ -1,0 +1,15 @@
+[Unit]
+Description=Route and packet filter of the HeNB Security Gateway
+Wants=network-online.target
+After=network-online.target nftables.service firewalld.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/libexec/segw-net start
+# A reload repairs the route and the filter without disturbing the tunnels; a restart would
+# restart segwd too.
+ExecReload=/usr/local/libexec/segw-net start
+
+[Install]
+WantedBy=multi-user.target

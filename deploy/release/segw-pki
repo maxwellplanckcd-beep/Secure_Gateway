@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+# Makes the certificates for a SeGW and its HeNBs. Run it on your own computer, NOT on the SeGW:
+# whoever has the CA keys can create HeNBs that your SeGW trusts.
+#
+# Usage: segw-pki [-d FOLDER] COMMAND        (FOLDER is ./pki unless given)
+#   init                      make the two CAs; asks for a password that protects their keys
+#   segw NAME                 certificate for the SeGW, for example: segw segw.example.net
+#   henb NAME [rsa|ecdsa]     key and certificate for a HeNB, for example: henb 0001.henb.example.net
+#   list                      all certificates and when they expire
+#
+# For scripts: SEGW_PKI_PASS holds the password, DAYS the validity (default: 825 for the SeGW,
+# 3650 for a HeNB, which is hard to update).
+set -euo pipefail
+umask 077
+
+usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+die() { echo "segw-pki: $*" >&2; exit 1; }
+
+dir=pki
+[[ ${1:-} == -d ]] && { dir=${2:?folder}; shift 2; }
+command -v openssl >/dev/null || die "openssl is not installed"
+
+ask_password() { # sets and exports pass; "new" asks twice
+	pass=${SEGW_PKI_PASS:-}
+	if [[ -z $pass ]]; then
+		read -rsp "CA password: " pass; echo >&2
+		if [[ ${1:-} == new ]]; then
+			local again
+			read -rsp "Again: " again; echo >&2
+			[[ $pass == "$again" ]] || die "the passwords differ"
+		fi
+	fi
+	((${#pass} >= 8)) || die "the password must have at least 8 characters"
+	export pass
+}
+
+# new_ca FILE SUBJECT
+new_ca() {
+	openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -aes256 -pass env:pass -out "$dir/ca/$1.key" 2>/dev/null
+	# With its own configuration, so that the result doesn't depend on the system's openssl.cnf.
+	openssl req -x509 -new -key "$dir/ca/$1.key" -passin env:pass -sha256 -days "${DAYS:-7300}" -out "$dir/ca/$1.crt" -config <(
+		printf '[req]\nprompt=no\ndistinguished_name=dn\nx509_extensions=ext\n[dn]\nCN=%s\n[ext]\n' "$2"
+		printf 'basicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\nsubjectKeyIdentifier=hash\n'
+	)
+}
+
+# issue CA NAME KEYTYPE DAYS FOLDER  makes FOLDER/NAME.key and FOLDER/NAME.crt
+issue() {
+	local ca=$1 name=$2 type=$3 days=$4 out=$5 key=(-algorithm RSA -pkeyopt rsa_keygen_bits:2048)
+	[[ $type == ecdsa ]] && key=(-algorithm EC -pkeyopt ec_paramgen_curve:P-256)
+	[[ $name =~ ^[a-z0-9]([a-z0-9.-]{0,61})[a-z0-9]$ && $name == *.* ]] ||
+		die "'$name' is not a usable name: at most 63 lower-case letters, digits, dots and dashes, with at least one dot"
+	[[ -f $dir/ca/$ca.key ]] || die "no CA in $dir; run: segw-pki init"
+	[[ ! -e $out/$name.crt ]] || die "$out/$name.crt exists already; move it away to make a new one"
+	ask_password
+	mkdir -p "$out"
+	new=$out/.new # not local: the trap runs after this function
+	trap 'rm -rf "$new"' EXIT
+	mkdir "$new"
+	openssl genpkey "${key[@]}" -out "$new/key" 2>/dev/null
+	openssl req -new -key "$new/key" -subj "/CN=$name" -out "$new/csr"
+	printf 'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nsubjectAltName=DNS:%s\n' "$name" >"$new/ext"
+	printf 'subjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid:always\n' >>"$new/ext"
+	openssl x509 -req -in "$new/csr" -CA "$dir/ca/$ca.crt" -CAkey "$dir/ca/$ca.key" -passin env:pass -sha256 \
+		-set_serial "0x$(openssl rand -hex 16 | sed 's/^./4/')" -days "$days" -extfile "$new/ext" -out "$new/crt" 2>/dev/null ||
+		die "signing failed; is the password right?"
+	openssl verify -CAfile "$dir/ca/$ca.crt" "$new/crt" >/dev/null
+	mv "$new/key" "$out/$name.key"
+	mv "$new/crt" "$out/$name.crt"
+	chmod 644 "$out/$name.crt"
+}
+
+case ${1:-} in
+init)
+	[[ ! -e $dir/ca ]] || die "$dir/ca exists already"
+	ask_password new
+	mkdir -p "$dir/ca"
+	new_ca segw-ca "SeGW CA"
+	new_ca henb-ca "HeNB CA"
+	chmod 644 "$dir"/ca/*.crt
+	echo "Made two CAs in $dir/ca. Back that folder up and keep it away from the SeGW."
+	;;
+segw)
+	name=${2:?name of the SeGW}
+	issue segw-ca "$name" rsa "${DAYS:-825}" "$dir/segw"
+	cp "$dir/ca/henb-ca.crt" "$dir/segw/"
+	echo "For the SeGW, in $dir/segw: $name.crt, $name.key, henb-ca.crt"
+	;;
+henb)
+	name=${2:?name of the HeNB} type=${3:-rsa}
+	[[ $type == rsa || $type == ecdsa ]] || usage
+	out=$dir/henb/$name
+	issue henb-ca "$name" "$type" "${DAYS:-3650}" "$out"
+	cp "$dir/ca/segw-ca.crt" "$out/"
+	openssl pkey -in "$out/$name.key" -traditional -out "$out/$name.old-format.key"
+	p12=$(openssl rand -hex 8)
+	export p12
+	openssl pkcs12 -export -inkey "$out/$name.key" -in "$out/$name.crt" -certfile "$dir/ca/henb-ca.crt" -passout env:p12 -out "$out/$name.p12"
+	cat >"$out/UPLOAD.txt" <<-TEXT
+		Upload to the HeNB:
+		- $name.crt: its certificate
+		- $name.key: its private key; if refused, try $name.old-format.key
+		- segw-ca.crt: the trusted CA, to check the SeGW
+
+		If the HeNB wants one file with everything: $name.p12, password $p12
+
+		Settings on the HeNB: IKEv2 with certificates, its own identity (FQDN) $name,
+		request an inner address from the SeGW, and the correct date and time.
+
+		Delete this folder once the HeNB works. The SeGW doesn't need these files.
+	TEXT
+	echo "For the HeNB, in $out: see UPLOAD.txt"
+	;;
+list)
+	shopt -s nullglob
+	for f in "$dir"/ca/*.crt "$dir"/segw/*.crt "$dir"/henb/*/*.crt; do
+		[[ $f != */ca/* && ($f == */segw-ca.crt || $f == */henb-ca.crt) ]] && continue
+		printf '%-45s until %s\n' "$(openssl x509 -in "$f" -noout -subject | sed 's/.*CN *= *//')" "$(openssl x509 -in "$f" -noout -enddate | cut -d= -f2)"
+	done
+	;;
+*) usage ;;
+esac

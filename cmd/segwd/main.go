@@ -4,6 +4,7 @@
 //
 //	segwd -config /etc/segw/segwd.json          run
 //	segwd -config /etc/segw/segwd.json -check   only check the configuration
+//	segwd -version                              print the version
 //
 // SIGTERM ends every session and exits. SIGHUP reads the deny list again.
 package main
@@ -38,7 +39,12 @@ func main() {
 func run() error {
 	file := flag.String("config", "/etc/segw/segwd.json", "configuration file")
 	check := flag.Bool("check", false, "check the configuration and exit")
+	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
+	if *showVersion {
+		fmt.Println("segwd", version())
+		return nil
+	}
 
 	// The memory holds private keys: no core dumps, no debugger of the same user.
 	if err := unix.Prctl(unix.PR_SET_DUMPABLE, 0, 0, 0, 0); err != nil {
@@ -102,7 +108,10 @@ func notify(state string) {
 	c.Write([]byte(state))
 }
 
-// version is the git revision that Go puts into the binary.
+// release is the version number; scripts/release.sh sets it.
+var release = "development"
+
+// version is the version number and the git revision that Go puts into the binary.
 func version() string {
 	v, dirty := "unknown", ""
 	if i, ok := debug.ReadBuildInfo(); ok {
@@ -115,5 +124,5 @@ func version() string {
 			}
 		}
 	}
-	return v + dirty
+	return release + " (" + v + dirty + ")"
 }

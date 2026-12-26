@@ -1,0 +1,45 @@
+#!/bin/sh
+# Network settings that segwd needs and doesn't make itself: the route for the inner addresses
+# and the packet filter. segw-net.service runs "start" before segwd.
+#
+# Usage: segw-net start | check
+set -u
+. /etc/segw/net.conf
+
+case ${1:-} in
+start)
+	set -e
+	# Packets for a HeNB need a route, or the kernel drops them before IPsec sees them. A
+	# default route would do too, but not every SeGW has one.
+	ip route replace "$POOL" dev "$OUTER_IF"
+	nft -f /etc/segw/segw.nft
+	;;
+check)
+	failed=0
+	report() { # TEXT COMMAND...
+		text=$1
+		shift
+		if "$@" >/dev/null 2>&1; then echo "ok    $text"; else echo "FAIL  $text"; failed=1; fi
+	}
+	has_address() { ip -4 -o addr show dev "$OUTER_IF" | grep -qF " $OUTER_IP/"; }
+	pool_route() { ip -4 route show "$POOL" | grep -qw "dev $OUTER_IF"; }
+	forwarding() { [ "$(cat /proc/sys/net/ipv4/ip_forward)" = 1 ]; }
+	inside() { ! ip -4 route get "${1%/*}" 2>&1 | grep -qw "dev $OUTER_IF\|unreachable"; }
+	health() { segwctl health | grep -q "\"$1\": $2"; }
+	report "$OUTER_IF has the address $OUTER_IP" has_address
+	for net in $CORE_NETS; do
+		report "$net is not reached through $OUTER_IF" inside "$net"
+	done
+	report "IP forwarding is on" forwarding
+	report "route for the HeNBs, $POOL" pool_route
+	report "packet filter is loaded" nft list table inet segw
+	report "segwd is running" systemctl is-active --quiet segwd
+	report "segwd is ready" health dataplane_ready true
+	report "the clock is synchronised (NTP)" health clock_synced true
+	exit $failed
+	;;
+*)
+	echo "usage: segw-net start | check" >&2
+	exit 2
+	;;
+esac

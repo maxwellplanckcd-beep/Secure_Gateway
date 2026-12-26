@@ -1,9 +1,12 @@
 [Unit]
 Description=HeNB Security Gateway (IKEv2 control plane, kernel IPsec)
-Documentation=file:/usr/share/doc/segw/segwd-xfrm.md
+Documentation=file:/usr/local/share/doc/segw/INSTALL.md
 # Certificates can't be checked with a wrong clock.
 Wants=network-online.target time-sync.target
-After=network-online.target time-sync.target nftables.service
+After=network-online.target time-sync.target
+# The packet filter comes first: without it, segwd doesn't start.
+Requires=segw-net.service
+After=segw-net.service
 
 [Service]
 Type=notify

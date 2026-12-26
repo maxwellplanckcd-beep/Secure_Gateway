@@ -1,0 +1,19 @@
+# Settings for install.sh. Copy this file to segw.conf, edit it, then: sudo ./install.sh segw.conf
+# NAME="value", no spaces around the equals sign.
+
+# --- Names and certificates (segw-pki makes them; paths are relative to this file)
+SEGW_NAME="segw.example.net"          # the name in the SeGW's certificate; HeNBs check it
+SEGW_CERT="segw.example.net.crt"
+SEGW_KEY="segw.example.net.key"
+SEGW_CHAIN=""                         # intermediate CAs of the SeGW's certificate, if any
+HENB_CAS="henb-ca.crt"                # CAs that sign HeNB certificates; separate with spaces
+HENB_NAMES="*.henb.example.net"       # identities that may connect; separate with spaces
+
+# --- Network
+OUTER_IF="eth0"                       # interface towards the internet and the HeNBs
+OUTER_IP="198.51.100.1"               # address of that interface; the HeNBs connect to it
+CORE_NETS="172.16.0.0/24"             # subnets of MME, S-GW, ...; separate with spaces
+POOL="10.200.0.0/24"                  # inner addresses for the HeNBs; must be unused elsewhere
+
+# --- SSH from the outside. With "no", the packet filter blocks SSH on OUTER_IF only.
+SSH_OUTSIDE="no"

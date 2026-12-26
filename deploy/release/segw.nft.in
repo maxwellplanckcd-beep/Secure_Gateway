@@ -1,0 +1,24 @@
+# Packet filter of the SeGW (TS 33.320 §4.4.3), loaded by segw-net.service. The IPsec policies
+# of segwd already drop unencrypted traffic; this is the second line of defence.
+# After an edit: sudo systemctl reload segw-net (install.sh segw.conf writes this file anew)
+table inet segw
+delete table inet segw
+table inet segw {
+	# To this machine: only @OUTER_IF@ is filtered.
+	chain input {
+		type filter hook input priority filter; policy accept;
+		iifname != "@OUTER_IF@" accept
+		ct state established,related accept
+		udp dport { 500, 4500 } accept
+		meta l4proto esp accept
+		icmp type { echo-request, destination-unreachable } limit rate 10/second accept
+		@SSH@tcp dport 22 accept
+		drop
+	}
+	# Through this machine: only between the tunnels and the core.
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		iifname "@OUTER_IF@" oifname != "@OUTER_IF@" ip saddr @POOL@ ip daddr { @CORE_NETS@ } meta ipsec exists accept
+		iifname != "@OUTER_IF@" oifname "@OUTER_IF@" ip saddr { @CORE_NETS@ } ip daddr @POOL@ rt ipsec exists accept
+	}
+}

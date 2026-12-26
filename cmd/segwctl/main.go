@@ -19,6 +19,7 @@ import (
 )
 
 const usage = `usage: segwctl [-api ADDRESS] COMMAND
+(ADDRESS is host:port or unix:/path; default: /run/segw/api.sock if it exists)
 
   sessions             list the connected HeNBs
   session IDENTITY     everything about one HeNB
@@ -31,13 +32,24 @@ const usage = `usage: segwctl [-api ADDRESS] COMMAND
   metrics              all counters
 `
 
+// socket is where an installed segwd listens.
+const socket = "/run/segw/api.sock"
+
+// defaultAPI is that socket if it exists, else the default of segwd's configuration.
+func defaultAPI() string {
+	if _, err := os.Stat(socket); err == nil {
+		return "unix:" + socket
+	}
+	return "127.0.0.1:9180"
+}
+
 type client struct {
 	http *http.Client
 	base string
 }
 
 func main() {
-	addr := flag.String("api", "127.0.0.1:9180", "address of the API, or unix:/path")
+	addr := flag.String("api", defaultAPI(), "address of the API, or unix:/path")
 	flag.Usage = func() { fmt.Fprint(os.Stderr, usage) }
 	flag.Parse()
 	c := client{http: &http.Client{Timeout: 10 * time.Second, Transport: &http.Transport{Proxy: nil}}, base: "http://" + *addr}

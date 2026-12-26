@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# Installs the HeNB Security Gateway on this machine (Linux with systemd). See INSTALL.md.
+#
+#   sudo ./install.sh segw.conf    first installation, or new settings: writes the configuration
+#   sudo ./install.sh              upgrade: replaces the programs, keeps the configuration
+set -euo pipefail
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+die() { echo "install.sh: $*" >&2; exit 1; }
+[[ $EUID == 0 ]] || die "run it with sudo"
+[[ -d /run/systemd/system ]] || die "this machine doesn't run systemd"
+missing=()
+for c in ip nft sysctl modprobe ss; do command -v "$c" >/dev/null || missing+=("$c"); done
+if ((${#missing[@]})); then
+	hint="install nftables, iproute2 and procps"
+	command -v apt-get >/dev/null && hint="sudo apt install nftables iproute2 procps kmod"
+	command -v dnf >/dev/null && hint="sudo dnf install nftables iproute procps-ng kmod"
+	die "missing programs: ${missing[*]}. Try: $hint"
+fi
+"$here/bin/segwd" -version >/dev/null 2>&1 || die "bin/segwd doesn't run here; is this the package for $(uname -m)?"
+[[ $# -le 1 ]] || die "usage: install.sh [segw.conf]"
+if [[ $# == 0 && ! -f /etc/segw/segwd.json ]]; then
+	die "nothing is installed yet: copy segw.conf.example to segw.conf, edit it, and run: sudo ./install.sh segw.conf"
+fi
+
+# --- Check everything before changing anything
+if [[ $# == 1 ]]; then
+	conf=$(readlink -f "$1")
+	[[ -f $conf ]] || die "$1 not found"
+	SEGW_NAME='' SEGW_CERT='' SEGW_KEY='' SEGW_CHAIN='' HENB_CAS='' HENB_NAMES='' OUTER_IF='' OUTER_IP='' CORE_NETS='' POOL='' SSH_OUTSIDE=no
+	. "$conf"
+	for v in SEGW_NAME SEGW_CERT SEGW_KEY HENB_CAS HENB_NAMES OUTER_IF OUTER_IP CORE_NETS POOL; do
+		[[ -n ${!v} ]] || die "$1: $v is empty"
+		# These values end up in JSON, nft and shell files.
+		[[ ${!v} =~ ^[A-Za-z0-9\ ._/:*@-]+$ ]] || die "$1: $v contains a character that isn't allowed"
+	done
+	cd "$(dirname "$conf")"
+	for f in $SEGW_CERT $SEGW_KEY $SEGW_CHAIN $HENB_CAS; do [[ -r $f ]] || die "certificate file $f not found"; done
+	ip -4 -o addr show dev "$OUTER_IF" 2>/dev/null | grep -qF " $OUTER_IP/" || die "$OUTER_IF doesn't have the address $OUTER_IP"
+	for net in $CORE_NETS; do
+		route=$(ip -4 route get "${net%/*}" 2>&1 || true)
+		if grep -qw "dev $OUTER_IF" <<<"$route" || grep -qi "unreachable" <<<"$route"; then
+			die "there is no route to $net except through $OUTER_IF: set up the inner network first"
+		fi
+	done
+	if [[ $SSH_OUTSIDE != yes ]] && ss -Htn state established "( src $OUTER_IP and sport = :22 )" 2>/dev/null | grep -q .; then
+		die "somebody is logged in with SSH through $OUTER_IP, and SSH_OUTSIDE=no would lock them out"
+	fi
+	if systemctl is-active --quiet firewalld; then
+		die "firewalld is running and would block the tunnels. A SeGW is a dedicated machine with its own packet filter: sudo systemctl disable --now firewalld"
+	fi
+	other=$(ss -Hlun '( sport = :500 or sport = :4500 )' 2>/dev/null || true)
+	if [[ -n $other ]] && ! systemctl is-active --quiet segwd; then
+		die "another program uses UDP port 500 or 4500 (strongSwan or libreswan?): $other"
+	fi
+fi
+for m in xfrm_user esp4; do modprobe "$m" || die "the kernel has no module $m"; done
+
+# --- Programs
+id -u segw >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin segw
+install -d /usr/local/bin /usr/local/libexec /usr/local/share/doc/segw
+install -m 0755 "$here/bin/segwd" "$here/bin/segwctl" /usr/local/bin/
+install -m 0755 "$here/files/segw-net" /usr/local/libexec/segw-net
+install -m 0644 "$here/files/segwd.service" "$here/files/segw-net.service" /etc/systemd/system/
+install -m 0644 "$here/files/90-segw.conf" /etc/sysctl.d/90-segw.conf
+printf 'xfrm_user\nesp4\n' >/etc/modules-load.d/segw.conf
+install -m 0644 "$here"/*.md /usr/local/share/doc/segw/
+# On SELinux systems, give the new files their proper labels.
+if command -v restorecon >/dev/null; then restorecon -R /usr/local/bin /usr/local/libexec /etc/systemd/system 2>/dev/null || true; fi
+
+# --- Configuration
+if [[ $# == 1 ]]; then
+	install -d -o root -g segw -m 0750 /etc/segw
+	stamp=$(date +%Y%m%d-%H%M%S)
+	for f in segwd.json segw.nft net.conf; do
+		if [[ -f /etc/segw/$f ]]; then cp -p "/etc/segw/$f" "/etc/segw/$f.$stamp"; fi
+	done
+	list() { local out='' x; for x in "$@"; do out+="${out:+, }\"$x\""; done; echo "[$out]"; }
+	copy() { install -o root -g segw -m 0640 "$1" "/etc/segw/$2"; }
+	copy "$SEGW_CERT" segw.crt
+	copy "$SEGW_KEY" segw.key
+	chain=() cas=()
+	for f in $SEGW_CHAIN; do copy "$f" "chain-$(basename "$f")"; chain+=("/etc/segw/chain-$(basename "$f")"); done
+	for f in $HENB_CAS; do copy "$f" "trust-$(basename "$f")"; cas+=("/etc/segw/trust-$(basename "$f")"); done
+	set -f # HENB_NAMES contains stars
+	sed -e "s|@SEGW_NAME@|$SEGW_NAME|" -e "s|@OUTER_IP@|$OUTER_IP|" -e "s|@POOL@|$POOL|" \
+		-e "s|@CHAIN@|$(list ${chain[@]+"${chain[@]}"})|" -e "s|@HENB_CAS@|$(list "${cas[@]}")|" \
+		-e "s|@HENB_NAMES@|$(list $HENB_NAMES)|" -e "s|@CORE_NETS@|$(list $CORE_NETS)|" \
+		"$here/files/segwd.json.in" >/etc/segw/segwd.json
+	set +f
+	ssh='#'
+	[[ $SSH_OUTSIDE == yes ]] && ssh=''
+	sed -e "s|@OUTER_IF@|$OUTER_IF|g" -e "s|@POOL@|$POOL|g" -e "s|@CORE_NETS@|$(sed 's/  */, /g' <<<"$CORE_NETS")|g" -e "s|@SSH@|$ssh|" \
+		"$here/files/segw.nft.in" >/etc/segw/segw.nft
+	printf 'OUTER_IF="%s"\nOUTER_IP="%s"\nCORE_NETS="%s"\nPOOL="%s"\n' "$OUTER_IF" "$OUTER_IP" "$CORE_NETS" "$POOL" >/etc/segw/net.conf
+	chown root:segw /etc/segw/segwd.json
+	chmod 0640 /etc/segw/segwd.json
+	chmod 0644 /etc/segw/net.conf /etc/segw/segw.nft
+fi
+/usr/local/bin/segwd -config /etc/segw/segwd.json -check || die "the configuration is not good; nothing was started"
+nft -c -f /etc/segw/segw.nft || die "the packet filter is not good; nothing was started"
+
+# --- Start
+sysctl -q -p /etc/sysctl.d/90-segw.conf
+systemctl daemon-reload
+systemctl enable --quiet segw-net.service segwd.service
+systemctl restart segw-net.service segwd.service || { journalctl -u segw-net -u segwd -n 20 --no-pager >&2; die "the start failed"; }
+echo "$(/usr/local/bin/segwd -version) is running."
+/usr/local/libexec/segw-net check || echo "Something above needs your attention; see INSTALL.md, 'When something is wrong'."

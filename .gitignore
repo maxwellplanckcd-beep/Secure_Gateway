@@ -8,3 +8,4 @@ third_party/go/
 dp/build*/
 bin/
 lab/pki/
+dist/

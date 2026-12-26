@@ -110,6 +110,7 @@ lab/rootless.sh bash                                    # a shell, to use the sc
 | `labca.sh start \| stop \| revoke NAME \| unrevoke NAME` | CRL and OCSP server in the core; start segwd with `REVOCATION=both` |
 | `libreswan/lswan.sh start \| up \| rekey \| rekey-ike \| down \| stop` | libreswan as the HeNB |
 | `nft/segw-k.nft` | the packet filter `segwd.sh` loads |
+| `test-release.sh IMAGE PACKAGE` | installs a release package on a virtual machine, with `lab/rootless.sh` in front |
 
 `cmd/ikepeer` sends what strongSwan refuses to send: `lab/ns henb go run ./cmd/ikepeer list` shows the
 cases. More about segwd: [docs/segwd-xfrm.md](../docs/segwd-xfrm.md).
