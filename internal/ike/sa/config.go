@@ -39,6 +39,7 @@ type Config struct {
 	PFSGroups  []uint16
 	RequirePFS bool
 	Core       []netip.Prefix
+	X2         netip.Prefix // the inner addresses, which HeNBs with X2 may reach on its ports
 	DNS        []netip.Addr
 
 	Pool      *pool.Pool

@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"unsafe"
@@ -120,6 +121,69 @@ func TestSharedHost(t *testing.T) {
 		if !strings.Contains(pol, fromPool) {
 			t.Errorf("shared host %v: nothing blocks plaintext from the pool:\n%s", shared, pol)
 		}
+	}
+}
+
+// TestX2: a HeNB with X2 reaches the pool on the ports of X2 only, one without doesn't, and
+// nothing stays behind when a tunnel goes.
+func TestX2(t *testing.T) {
+	b := newBackend(t)
+	ctx := context.Background()
+	add := func(inner string, spi uint32, x2 bool) {
+		t.Helper()
+		out := dptest.NewSA(spi, dataplane.Out, inner, true)
+		out.X2 = x2
+		for _, err := range []error{b.AddSA(ctx, out), b.SetRoute(ctx, out.Inner, spi)} {
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	// policies lists what the kernel allows, one selector and direction per line.
+	policies := func() []string {
+		var out []string
+		var sel string
+		for line := range strings.Lines(ip(t, "xfrm", "policy")) {
+			f := strings.Fields(line)
+			if f[0] == "src" {
+				sel = strings.Join(f, " ")
+			} else if f[0] == "dir" && strings.Contains(line, "priority 1000 ") {
+				out = append(out, f[1]+" "+sel)
+			}
+		}
+		slices.Sort(out)
+		return out
+	}
+
+	add("10.200.0.7", 0x2001, true)
+	add("10.200.0.8", 0x2002, false)
+	var want []string
+	for _, inner := range []string{"10.200.0.7/32", "10.200.0.8/32"} {
+		want = append(want, "fwd src "+inner+" dst 172.16.0.0/24", "in src "+inner+" dst 172.16.0.0/24", "out src 172.16.0.0/24 dst "+inner)
+	}
+	for _, s := range []string{"proto sctp sport 36422", "proto sctp dport 36422", "proto udp sport 2152", "proto udp dport 2152"} {
+		want = append(want, "fwd src 10.200.0.7/32 dst 10.200.0.0/24 "+s, "in src 10.200.0.7/32 dst 10.200.0.0/24 "+s,
+			"out src 10.200.0.0/24 dst 10.200.0.7/32 "+s)
+	}
+	slices.Sort(want)
+	if got := policies(); !slices.Equal(got, want) {
+		t.Errorf("policies:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+
+	// A move of the HeNB changes the templates of all of them.
+	if err := b.UpdateSA(ctx, 0x2001, dataplane.Out, netip.MustParseAddrPort("203.0.113.9:1234")); err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(ip(t, "xfrm", "policy"), "tmpl src 198.51.100.1 dst 203.0.113.9"); n != 5 {
+		t.Errorf("%d out policies follow the HeNB to its new address, want 5", n)
+	}
+	for _, inner := range []string{"10.200.0.7", "10.200.0.8"} {
+		if err := b.DelRoute(ctx, netip.MustParseAddr(inner)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := policies(); len(got) != 0 {
+		t.Errorf("left over:\n%s", strings.Join(got, "\n"))
 	}
 }
 

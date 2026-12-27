@@ -70,6 +70,7 @@ type Authenticator struct {
 	Roots      []*x509.Certificate // the HeNB vendors' CAs; the only trust anchors
 	MaxCerts   int                 // certificates in a path, without the root
 	Allow      []string            // identity patterns, for example "*.vendor.test"
+	X2         []string            // patterns of those that may exchange X2 traffic with each other
 	Deny       *DenyList
 	AllowSHA1  bool       // accept auth method 1 (RSA with SHA-1)
 	Revocation Revocation // nil: no check
@@ -89,6 +90,7 @@ type Request struct {
 type Peer struct {
 	Identity string
 	Chain    []*x509.Certificate // leaf first, root last
+	X2       bool                // may exchange X2 traffic with other HeNBs
 }
 
 // Identity checks an IDi payload and returns the name in its canonical form.
@@ -158,7 +160,7 @@ func (a *Authenticator) Authenticate(ctx context.Context, r Request) (*Peer, err
 			return nil, fail(NotAuthorized, "%w", err)
 		}
 	}
-	return &Peer{Identity: name, Chain: chain}, nil
+	return &Peer{Identity: name, Chain: chain, X2: matchAny(a.X2, name)}, nil
 }
 
 func (a *Authenticator) verifyChain(certs []*message.Cert) ([]*x509.Certificate, error) {

@@ -11,6 +11,8 @@ RUN_DIR=/run/segw-lab                           # sockets, logs, runtime copies 
 # Addresses (ARCHITECTURE.md §15)
 HENB_NAT_IP=192.168.100.2     # HeNB behind the NAT
 NAT_IN_IP=192.168.100.1
+HENB2_IP=192.168.101.2        # second HeNB, behind the same NAT (second_henb)
+NAT_IN2_IP=192.168.101.1
 NAT_OUT_IP=198.51.100.2       # the HeNB's public address as the SeGW sees it
 HENB_DIRECT_IP=198.51.100.10  # HeNB without NAT
 SEGW_OUT_IP=198.51.100.1      # SeGW outer address
@@ -29,7 +31,7 @@ unset http_proxy https_proxy all_proxy no_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY
 need_root() {
 	if [[ $EUID -ne 0 ]]; then
 		local keep=() v
-		for v in HENB HENB_ID SEGW_ID LAB_PKI LAB_OUT LAB_BIN REVOCATION REFRESH DPD RETRANSMIT REAUTH INIT_RATE KEYLOG; do
+		for v in HENB HENB_ID SEGW_ID LAB_PKI LAB_OUT LAB_BIN REVOCATION REFRESH DPD RETRANSMIT REAUTH INIT_RATE KEYLOG X2; do
 			[[ -n ${!v:-} ]] && keep+=("$v=${!v}")
 		done
 		exec sudo -- env "${keep[@]}" "$0" "$@"
@@ -49,6 +51,19 @@ user_mkdir() {
 # ns_exists NAME succeeds if the lab namespace NAME exists.
 ns_exists() {
 	ip netns list | awk '{print $1}' | grep -qx "$1"
+}
+
+# second_henb adds the namespace henb2, a second HeNB behind the NAT of netns-up.sh nat.
+second_henb() {
+	ip netns add henb2
+	ip link add henb0 netns henb2 type veth peer name nat-in2 netns nat
+	ip -n henb2 addr add "$HENB2_IP/24" dev henb0
+	ip -n nat addr add "$NAT_IN2_IP/24" dev nat-in2
+	ip -n henb2 link set lo up
+	ip -n henb2 link set henb0 up
+	ip -n nat link set nat-in2 up
+	ip -n henb2 route add default via "$NAT_IN2_IP"
+	ip netns exec henb2 sysctl -qw net.ipv6.conf.all.disable_ipv6=1
 }
 
 # lab_build COMMAND DIR TAGS builds cmd/COMMAND into DIR, or takes it from LAB_BIN if that is

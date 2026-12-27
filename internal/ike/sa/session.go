@@ -64,6 +64,7 @@ type Session struct {
 	chain       []*x509.Certificate
 	inner       netip.Addr
 	hasAddress  bool
+	x2          bool // may exchange X2 traffic with other HeNBs
 	authUntil   time.Time
 	establishAt time.Time
 	lastRekey   time.Time
@@ -602,7 +603,7 @@ func (s *Session) publish() {
 	}
 	i := s.current()
 	info := registry.Info{
-		Identity: s.identity, InnerIP: s.inner, Outer: s.peer, NAT: s.nat,
+		Identity: s.identity, InnerIP: s.inner, Outer: s.peer, NAT: s.nat, X2: s.x2,
 		SPIi: fmt.Sprintf("%x", i.spii), SPIr: fmt.Sprintf("%x", i.spir),
 		CertSerial: fmt.Sprintf("%x", s.chain[0].SerialNumber), CertIssuer: s.chain[0].Issuer.String(),
 		Established: s.establishAt, LastRekey: s.lastRekey, LastDPD: s.lastDPD,

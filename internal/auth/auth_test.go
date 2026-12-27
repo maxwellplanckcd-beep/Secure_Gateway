@@ -122,6 +122,35 @@ func TestAuthenticate(t *testing.T) {
 	}
 }
 
+// TestX2 checks who gets X2: nobody by default, else those on the list.
+func TestX2(t *testing.T) {
+	root := testpki.Issue(t, "vendor-root", nil, true, nil)
+	deny, _ := LoadDenyList("")
+	for _, tt := range []struct {
+		list []string
+		want bool
+	}{
+		{nil, false},
+		{[]string{"henb-2.vendor.test"}, false},
+		{[]string{"henb-2.vendor.test", "HeNB-1.vendor.test"}, true},
+		{[]string{"*.vendor.test"}, true},
+	} {
+		henb := testpki.Issue(t, "henb-1.vendor.test", root, false, nil)
+		sig, err := crypto.Sign(henb.Key, []byte("octets"), true, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		a := &Authenticator{Roots: []*x509.Certificate{root.Cert}, MaxCerts: 4, Allow: []string{"*"}, X2: tt.list, Deny: deny}
+		p, err := a.Authenticate(context.Background(), Request{
+			ID:   &message.ID{Initiator: true, IDType: message.IDFQDN, Data: []byte("henb-1.vendor.test")},
+			Auth: sig, Octets: []byte("octets"), Certs: []*message.Cert{{Encoding: message.CertX509Signature, Data: henb.Cert.Raw}},
+		})
+		if err != nil || p.X2 != tt.want {
+			t.Errorf("list %v: got %+v, %v, want X2 = %v", tt.list, p, err, tt.want)
+		}
+	}
+}
+
 func TestDenyList(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "deny.txt")
 	d, err := LoadDenyList(file) // doesn't exist yet

@@ -86,7 +86,7 @@ func (s *Session) handleAuth(ctx context.Context, i *ikeSA, ps payloads) (resp [
 	// One session per HeNB: an older one goes first (TS 33.320 Annex A.1 step 9).
 	claim, cancel := context.WithTimeout(ctx, replaceTimeout)
 	defer cancel()
-	s.identity = peer.Identity
+	s.identity, s.x2 = peer.Identity, peer.X2
 	replaced, err := s.cfg.Registry.Claim(claim, peer.Identity, s)
 	if err != nil {
 		return fail("replace_timeout", message.NotifyTemporaryFailure, err)
@@ -103,7 +103,7 @@ func (s *Session) handleAuth(ctx context.Context, i *ikeSA, ps payloads) (resp [
 	}
 	s.hasAddress = true
 
-	tsi, tsr := narrow(ps.ts(true), ps.ts(false), s.inner, s.cfg.Core)
+	tsi, tsr := narrow(ps.ts(true), ps.ts(false), s.inner, s.reach())
 	if tsi == nil {
 		return fail("ts_unacceptable", message.NotifyTSUnacceptable, errors.New("traffic selectors don't cover the tunnel"))
 	}
@@ -144,7 +144,7 @@ func (s *Session) handleAuth(ctx context.Context, i *ikeSA, ps payloads) (resp [
 	s.initReq, s.initResp = nil, nil // not needed any more
 	s.cfg.Metrics.Auth.Inc("ok")
 	s.tr.Established(s)
-	s.log.Info("session established", "inner_ip", s.inner, "nat", s.nat, "remote", s.peer)
+	s.log.Info("session established", "inner_ip", s.inner, "nat", s.nat, "remote", s.peer, "x2", s.x2)
 	return resp, true
 }
 

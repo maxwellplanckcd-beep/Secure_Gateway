@@ -20,7 +20,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 image=$(readlink -f "${1:?image}") package=$(readlink -f "${2:?package}")
 extra=${3:+$(readlink -f "$3")}
 [[ $EUID == 0 ]] || { echo "run it with lab/rootless.sh in front" >&2; exit 1; }
-name=${SEGW_ID:-$SEGW_OUT_IP} henb=0001.henb.example.net shared=${SHARED:-no}
+name=${SEGW_ID:-$SEGW_OUT_IP} henb=0001.henb.example.net henb2=0002.henb.example.net shared=${SHARED:-no}
 work=$(mktemp -d)
 trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$work"' EXIT
 
@@ -39,13 +39,13 @@ tar -C "$work" -xzf "$package"
 pkg=$(echo "$work"/segw-*)
 cd "$work"
 export SEGW_PKI_PASS=only-a-test
-{ "$pkg/segw-pki" init && "$pkg/segw-pki" segw $name && "$pkg/segw-pki" henb $henb; } >/dev/null
+{ "$pkg/segw-pki" init && "$pkg/segw-pki" segw $name && "$pkg/segw-pki" henb $henb && "$pkg/segw-pki" henb $henb2; } >/dev/null
 cp pki/segw/* "$pkg/"
 
 # sswan.sh expects the file names of the lab's own PKI.
 export LAB_PKI=$work/henb-pki HENB=$henb HENB_ID=$henb SEGW_ID=$name
 mkdir "$LAB_PKI"
-cp pki/henb/$henb/$henb.{crt,key} "$LAB_PKI/"
+cp pki/henb/$henb/$henb.{crt,key} pki/henb/$henb2/$henb2.{crt,key} "$LAB_PKI/"
 cp pki/henb/$henb/segw-ca.crt "$LAB_PKI/operator-root.crt"
 for ca in vendor-root vendor-int long-int-{1..4}; do cp pki/ca/henb-ca.crt "$LAB_PKI/$ca.crt"; done
 
@@ -103,6 +103,32 @@ reaches_core() {
 }
 outside_ssh() { ip netns exec nat ssh "${opts[@]}" "tester@$SEGW_OUT_IP" "$@"; }
 henb() { "$LAB_DIR/strongswan/sswan.sh" henb "$@"; }
+henb2() { HENB=$henb2 HENB_ID=$henb2 "$LAB_DIR/strongswan/sswan.sh" henb2 "$@"; }
+
+# x2_tests: X2_HENBS is switched on, and two HeNBs reach each other, but only for X2.
+x2_tests() {
+	local tool="$LAB_DIR/tools/x2.py" a b
+	address_of() { vm sudo segwctl sessions | awk -v id="$1" '$1 == id {print $2}'; }
+	x2() { ip netns exec henb python3 -I "$tool" ask "$a" "$b" "$@"; }
+	x2_back() { ip netns exec henb2 python3 -I "$tool" ask "$b" "$a" "$@"; }
+	not_seen() { ! x2 "$@" && ! grep -q " $2 [0-9]*$" "$work/x2-b.txt"; }
+	vm "sed -i 's/^X2_HENBS=.*/X2_HENBS=\"*.henb.example.net\"/' $p/segw.conf"
+	check "X2_HENBS can be set" vm "sudo ./$p/install.sh $p/segw.conf"
+	check "  all checks are ok" usable
+	second_henb
+	henb stop >/dev/null
+	REMOTE_TS=0.0.0.0/0 henb start >/dev/null
+	REMOTE_TS=0.0.0.0/0 henb2 start >/dev/null
+	check "  two HeNBs connect" eval 'soon henb up && soon henb2 up'
+	a=$(address_of $henb) b=$(address_of $henb2)
+	ip netns exec henb python3 -I "$tool" serve "$a" "$work/x2-a.txt" &
+	ip netns exec henb2 python3 -I "$tool" serve "$b" "$work/x2-b.txt" &
+	soon grep -q ready "$work/x2-a.txt" && soon grep -q ready "$work/x2-b.txt"
+	check "  X2AP in both directions ($a, $b)" eval 'x2 sctp 36422 36422 && x2_back sctp 36422 36422'
+	check "  GTP-U in both directions, also in fragments" eval 'x2 udp 2152 2153 && x2_back udp 2152 2153 && x2 udp 2152 2153 3000'
+	check "  nothing else" eval 'not_seen udp 161 2152 && not_seen sctp 36412 36422 && ! ip netns exec henb ping -c1 -W1 "$b"'
+	check "  both reach the core" eval 'ping_core && ip netns exec henb2 ping -c3 -i0.2 -W1 "$CORE_IP"'
+}
 
 soon vm true 2>/dev/null || { tail -30 "$work/console"; exit 1; }
 vm sudo cloud-init status --wait >/dev/null || true
@@ -221,6 +247,7 @@ henb stop >/dev/null
 henb start >/dev/null
 check "  the HeNB connects" soon henb up
 check "  traffic" ping_core
+x2_tests
 
 # --- What the system thinks
 if [[ $(vm getenforce 2>/dev/null) == Enforcing ]]; then

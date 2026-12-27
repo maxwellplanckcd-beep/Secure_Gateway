@@ -7,6 +7,10 @@
 // share a reqid derived from the inner address, so a packet decrypted with one HeNB's keys
 // can never pass another HeNB's policy.
 //
+// HeNBs with X2 get the same policies for the pool, limited to the ports of X2. A packet from
+// one HeNB to another needs the fwd policy of the first and the out policy of the second, so
+// both must have X2, and the number of policies grows with the HeNBs and not with the pairs.
+//
 // The out policy names the SPI of the outbound state to use. Changing that SPI is how a rekey
 // moves traffic from the old state to the new one in a single step.
 //
@@ -64,7 +68,12 @@ type Backend struct {
 
 	mu     sync.Mutex
 	states map[key]*state
-	routes map[netip.Addr]uint32
+	routes map[netip.Addr]route
+}
+
+type route struct {
+	spi uint32 // of the outbound SA
+	x2  bool   // there are policies for X2
 }
 
 // New opens the kernel interface, removes all existing states and policies in this network
@@ -84,7 +93,7 @@ func New(core []netip.Prefix, pool netip.Prefix, sharedHost bool) (*Backend, err
 	b := &Backend{
 		core: core, pool: []netip.Prefix{pool}, sharedHost: sharedHost, nl: nl, ev: ev,
 		out: make(chan dataplane.Event, 1024), stop: make(chan struct{}),
-		states: map[key]*state{}, routes: map[netip.Addr]uint32{},
+		states: map[key]*state{}, routes: map[netip.Addr]route{},
 	}
 	if err := b.Flush(context.Background()); err != nil {
 		ev.close()
@@ -314,8 +323,8 @@ func (b *Backend) UpdateSA(_ context.Context, spi uint32, dir dataplane.Dir, rem
 		return err
 	}
 	st.sa = moved
-	if spi, ok := b.routes[moved.Inner]; ok {
-		if out := b.states[key{spi, dataplane.Out}]; out != nil {
+	if r, ok := b.routes[moved.Inner]; ok {
+		if out := b.states[key{r.spi, dataplane.Out}]; out != nil {
 			return b.setPolicies(out.sa)
 		}
 	}
@@ -361,9 +370,36 @@ func (b *Backend) policy(dir uint8, s selector, action uint8, priority uint32, t
 	return nil
 }
 
+// flow is what may go through a tunnel, as the selectors of its packets in both directions.
+type flow struct{ toHeNB, fromHeNB selector }
+
+func (b *Backend) flows(inner netip.Addr, x2 bool) []flow {
+	var out []flow
+	for _, c := range b.core {
+		out = append(out, flow{sel(c, host(inner)), sel(host(inner), c)})
+	}
+	if !x2 {
+		return out
+	}
+	any16 := [2]byte{0xff, 0xff} // the port must match exactly
+	for _, p := range b.pool {
+		for _, s := range dataplane.X2Services {
+			port := [2]byte(binary.BigEndian.AppendUint16(nil, s.Port))
+			f := flow{sel(p, host(inner)), sel(host(inner), p)}
+			f.toHeNB.Proto, f.fromHeNB.Proto = s.Proto, s.Proto
+			serves, asks := f, f // the HeNB is the server, or the client
+			serves.toHeNB.Dport, serves.toHeNB.DportMask = port, any16
+			serves.fromHeNB.Sport, serves.fromHeNB.SportMask = port, any16
+			asks.toHeNB.Sport, asks.toHeNB.SportMask = port, any16
+			asks.fromHeNB.Dport, asks.fromHeNB.DportMask = port, any16
+			out = append(out, serves, asks)
+		}
+	}
+	return out
+}
+
 // setPolicies points the policies of an inner address at the outbound SA out.
 func (b *Backend) setPolicies(out dataplane.SA) error {
-	inner := host(out.Inner)
 	tmpl := func(src, dst netip.Addr, spi uint32) *userTmpl {
 		return &userTmpl{
 			ID:     id{Daddr: toAddress(dst), SPI: be32(spi), Proto: protoESP},
@@ -372,12 +408,12 @@ func (b *Backend) setPolicies(out dataplane.SA) error {
 		}
 	}
 	local, remote := out.Local.Addr(), out.Remote.Addr()
-	for _, c := range b.core {
+	for _, f := range b.flows(out.Inner, out.X2) {
 		// in and fwd leave the SPI open: during a rekey both inbound SAs are valid.
 		if err := errors.Join(
-			b.policy(policyIn, sel(inner, c), actionAllow, priorityTunnel, tmpl(remote, local, 0)),
-			b.policy(policyFwd, sel(inner, c), actionAllow, priorityTunnel, tmpl(remote, local, 0)),
-			b.policy(policyOut, sel(c, inner), actionAllow, priorityTunnel, tmpl(local, remote, out.SPI)),
+			b.policy(policyIn, f.fromHeNB, actionAllow, priorityTunnel, tmpl(remote, local, 0)),
+			b.policy(policyFwd, f.fromHeNB, actionAllow, priorityTunnel, tmpl(remote, local, 0)),
+			b.policy(policyOut, f.toHeNB, actionAllow, priorityTunnel, tmpl(local, remote, out.SPI)),
 		); err != nil {
 			return err
 		}
@@ -394,21 +430,21 @@ func (b *Backend) SetRoute(_ context.Context, inner netip.Addr, outSPI uint32) e
 	}
 	if err := b.setPolicies(st.sa); err != nil {
 		if _, had := b.routes[inner]; !had {
-			b.dropPolicies(inner)
+			b.dropPolicies(inner, st.sa.X2)
 		}
 		return err
 	}
-	b.routes[inner] = outSPI
+	b.routes[inner] = route{outSPI, st.sa.X2}
 	return nil
 }
 
-func (b *Backend) dropPolicies(inner netip.Addr) error {
+func (b *Backend) dropPolicies(inner netip.Addr, x2 bool) error {
 	var errs []error
-	for _, c := range b.core {
+	for _, f := range b.flows(inner, x2) {
 		for _, p := range []userpolicyID{
-			{Sel: sel(c, host(inner)), Dir: policyOut},
-			{Sel: sel(host(inner), c), Dir: policyFwd},
-			{Sel: sel(host(inner), c), Dir: policyIn},
+			{Sel: f.toHeNB, Dir: policyOut},
+			{Sel: f.fromHeNB, Dir: policyFwd},
+			{Sel: f.fromHeNB, Dir: policyIn},
 		} {
 			if _, err := b.nl.do(msgDelPolicy, encode(p)); err != nil && !errors.Is(err, unix.ENOENT) {
 				errs = append(errs, fmt.Errorf("xfrm: deleting policy: %w", err))
@@ -421,10 +457,11 @@ func (b *Backend) dropPolicies(inner netip.Addr) error {
 func (b *Backend) DelRoute(_ context.Context, inner netip.Addr) error {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if _, ok := b.routes[inner]; !ok {
+	r, ok := b.routes[inner]
+	if !ok {
 		return dataplane.ErrNotFound
 	}
-	if err := b.dropPolicies(inner); err != nil {
+	if err := b.dropPolicies(inner, r.x2); err != nil {
 		return err
 	}
 	delete(b.routes, inner)

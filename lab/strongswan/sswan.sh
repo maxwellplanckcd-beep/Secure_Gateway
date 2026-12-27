@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs a lab strongSwan instance inside its lab namespace, isolated from the system's strongSwan.
 #
-# Usage: lab/strongswan/sswan.sh <henb|segw> <command>
+# Usage: lab/strongswan/sswan.sh <henb|henb2|segw> <command>
 #   start          copy config and credentials to /run/segw-lab/<role>, start charon, load config
 #   up             (henb) bring the tunnel up and wait for the result
 #   down           (henb) take the tunnel down
@@ -14,6 +14,10 @@
 # override the IKE identity with HENB_ID (default: $HENB.vendor.test), and the expected identity
 # of the SeGW with SEGW_ID (default: segw.operator.test):
 #   HENB=henb-0002 lab/strongswan/sswan.sh henb start
+# REMOTE_TS is what the HeNB wants to reach through the tunnel (default 172.16.0.0/24, the core).
+#
+# henb2 is a second HeNB with the same configuration. Its namespace comes from second_henb in
+# lab/lib.sh; give it another certificate with HENB.
 #
 # Isolation: charon runs in the namespace of the same name, with a private, empty
 # /run/strongswan (where its PID file and default sockets live), and is driven through its own
@@ -29,12 +33,12 @@ usage() {
 role=${1:-}
 cmd=${2:-}
 case $role in
-henb | segw) ;;
+henb | henb2 | segw) ;;
 *) usage ;;
 esac
 
 ns=$role
-conf_dir="$LAB_DIR/strongswan/$role"
+conf_dir="$LAB_DIR/strongswan/${role%2}"
 rt="$RUN_DIR/$role"
 uri="unix://$RUN_DIR/$role.vici"
 charon=/usr/libexec/strongswan/charon
@@ -53,7 +57,7 @@ running() {
 # install_creds copies the certificates and the private key this role needs.
 install_creds() {
 	local x509 key cas=()
-	if [[ $role == henb ]]; then
+	if [[ $role == henb* ]]; then
 		x509=$henb
 		key=$henb
 		# operator-root verifies the SeGW. The vendor CAs complete the HeNB's own chain,
@@ -84,9 +88,9 @@ start() {
 	rm -rf "$rt"
 	# every folder swanctl looks in, so it does not warn about the ones the lab leaves empty
 	mkdir -p "$rt"/swanctl/{x509,x509ca,x509ocsp,x509aa,x509ac,x509crl,pubkey,private,rsa,ecdsa,pkcs8,pkcs12}
-	cp "$conf_dir/strongswan.conf" "$rt/strongswan.conf"
+	sed "s|$RUN_DIR/${role%2}|$RUN_DIR/$role|g" "$conf_dir/strongswan.conf" >"$rt/strongswan.conf" # henb2 has its own folder
 	sed -e "s/@HENB@/$henb/g" -e "s/@HENB_ID@/$henb_id/g" -e "s/@SEGW_ID@/${SEGW_ID:-segw.operator.test}/g" \
-		"$conf_dir/swanctl.conf" >"$rt/swanctl/swanctl.conf"
+		-e "s|@REMOTE_TS@|${REMOTE_TS:-172.16.0.0/24}|g" "$conf_dir/swanctl.conf" >"$rt/swanctl/swanctl.conf"
 	install_creds
 
 	# ip netns exec runs the command in its own mount namespace, so the tmpfs mounted on
@@ -134,11 +138,11 @@ case $cmd in
 start) start ;;
 stop) stop ;;
 up)
-	[[ $role == henb ]] || die "'up' is for the henb role"
+	[[ $role == henb* ]] || die "'up' is for the henb roles"
 	swanctl --uri "$uri" --initiate --child s1
 	;;
 down)
-	[[ $role == henb ]] || die "'down' is for the henb role"
+	[[ $role == henb* ]] || die "'down' is for the henb roles"
 	swanctl --uri "$uri" --terminate --ike henb
 	;;
 status) swanctl --uri "$uri" --list-sas ;;

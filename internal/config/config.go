@@ -62,13 +62,16 @@ type Config struct {
 		MaxPeerCerts int      `json:"max_peer_certs"`
 	} `json:"trust"`
 	Policy struct {
-		Allow         []string           `json:"allow"`
-		AllowlistFile string             `json:"allowlist_file"` // "" = every authenticated HeNB may connect
-		DenyFile      string             `json:"deny_file"`
-		RequireCP     bool               `json:"require_cp"`
-		RequirePFS    bool               `json:"require_pfs"`
-		AllowSHA1     bool               `json:"allow_rsa_sha1_auth"`
-		Profiles      map[string]Profile `json:"profiles"`
+		Allow         []string `json:"allow"`
+		AllowlistFile string   `json:"allowlist_file"` // "" = every authenticated HeNB may connect
+		DenyFile      string   `json:"deny_file"`
+		// X2HeNBs may exchange X2 traffic with each other through the SeGW, for handovers
+		// (identity patterns like in Allow). Empty: every HeNB reaches only the core.
+		X2HeNBs    []string           `json:"x2_henbs"`
+		RequireCP  bool               `json:"require_cp"`
+		RequirePFS bool               `json:"require_pfs"`
+		AllowSHA1  bool               `json:"allow_rsa_sha1_auth"`
+		Profiles   map[string]Profile `json:"profiles"`
 	} `json:"policy"`
 	Proposals struct {
 		IKE       []string `json:"ike"`
@@ -210,6 +213,10 @@ func (c *Config) check() error {
 	for _, p := range c.Policy.Allow {
 		_, err := path.Match(p, "x")
 		bad(err != nil, "policy.allow: bad pattern %q", p)
+	}
+	for _, p := range c.Policy.X2HeNBs {
+		_, err := path.Match(p, "x")
+		bad(err != nil || p == "", "policy.x2_henbs: bad pattern %q", p)
 	}
 	for name, p := range c.Policy.Profiles {
 		bad(name != "*" || p.Auth != "device", "policy.profiles: only {\"*\": {\"auth\": \"device\"}} is supported")

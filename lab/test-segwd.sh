@@ -10,6 +10,7 @@
 #   liveness                   new NAT port, dead HeNB, restarted HeNB, shutdown (N17, N18)
 #   revocation                 CRL and OCSP (N8, N9)
 #   negative                   everything ikepeer can do wrong (N1-N13), flood (N19)
+#   x2                         two HeNBs that may reach each other, and what they may not
 #   libreswan nat|direct [HENB]   the same basics with libreswan as the HeNB
 #   scale                      200 HeNBs at once
 #   algorithms                 all proposals of the lab config with strongSwan
@@ -25,7 +26,7 @@ if (($# == 0)); then
 	mkdir "$LAB_BIN"
 	(cd "$REPO_DIR" && go build -o "$LAB_BIN" ./cmd/segwd ./cmd/segwctl ./cmd/labca ./cmd/ikepeer)
 	[[ -f $PKI_DIR/segw.crt ]] || (cd "$REPO_DIR" && go run ./cmd/mkpki -out "$PKI_DIR")
-	suites=("tunnel nat henb-0001" "tunnel direct henb-0002" security liveness revocation negative scale algorithms keylog
+	suites=("tunnel nat henb-0001" "tunnel direct henb-0002" security liveness revocation negative scale algorithms keylog x2
 		"libreswan nat henb-0001" "libreswan direct henb-0002")
 	pids=()
 	for i in "${!suites[@]}"; do
@@ -95,6 +96,7 @@ grew() { (($(xfrm_stat "$1") > $2)) || { in_ns segw cat /proc/net/xfrm_stat | gr
 
 finish() {
 	[[ $suite == libreswan ]] || quiet swan stop || true
+	[[ $suite != x2 ]] || quiet swan2 stop || true
 	quiet segwd stop || true
 	if grep -q panic "$RUN_DIR/segwd/segwd.log"; then
 		echo "FAIL  segwd panicked"
@@ -263,6 +265,117 @@ security() {
 	check "traffic" ping_henb
 	quiet segwd stop
 	check "after a normal stop nothing leaves unencrypted" no_leak in_ns core ping -c3 -i0.2 -W1 10.200.0.10
+}
+
+x2() {
+	export X2='"henb-0001.vendor.test", "henb-0002.vendor.test"'
+	local tool="$LAB_DIR/tools/x2.py" a b
+	swan2() { HENB=henb-0002 "$LAB_DIR/strongswan/sswan.sh" henb2 "$@"; }
+	vici2() { swanctl --uri "unix://$RUN_DIR/henb2.vici" "$@"; }
+	inner_of() { ctl sessions | awk -v id="$1.vendor.test" '$1 == id {print $2}'; }
+	x2_of() { ctl session "$1.vendor.test" | grep -q "\"x2\": $2"; }
+	from_a() { in_ns henb python3 -I "$tool" ask "$a" "$b" "$@"; }
+	from_b() { in_ns henb2 python3 -I "$tool" ask "$b" "$a" "$@"; }
+	# serve: both HeNBs answer on their inner addresses and log what arrives
+	serve() {
+		quiet pkill -f "$tool serve" || true
+		: >"$RUN_DIR/at-a.txt"
+		: >"$RUN_DIR/at-b.txt"
+		(in_ns henb python3 -I "$tool" serve "$a" "$RUN_DIR/at-a.txt" || true) 2>/dev/null &
+		(in_ns henb2 python3 -I "$tool" serve "$b" "$RUN_DIR/at-b.txt" || true) 2>/dev/null &
+		quiet soon grep ready "$RUN_DIR/at-a.txt" && quiet soon grep ready "$RUN_DIR/at-b.txt"
+	}
+	# nothing_at a|b COMMAND...  succeeds if nothing arrives at that HeNB while the command runs
+	nothing_at() {
+		local log="$RUN_DIR/at-$1.txt" before
+		before=$(wc -l <"$log")
+		shift
+		"$@" || true
+		[[ $(wc -l <"$log") == "$before" ]] || { tail -n +$((before + 1)) "$log"; return 1; }
+	}
+	# own_sa NS OUTER SOURCE DESTINATION  makes the kernel of a HeNB send this through its tunnel,
+	# whatever was agreed on
+	own_sa() {
+		in_ns "$1" ip xfrm policy add src "$3/32" dst "$4/32" dir out priority 1 tmpl src "$2" dst "$SEGW_OUT_IP" \
+			proto esp reqid "$(in_ns "$1" ip xfrm state | sed -n 's/.*reqid \([0-9]*\).*/\1/p' | head -1)" mode tunnel
+	}
+
+	"$LAB_DIR/netns-up.sh" nat >/dev/null
+	second_henb
+	segwd start >/dev/null
+	REMOTE_TS=0.0.0.0/0 quiet swan start
+	REMOTE_TS="$CORE_NET, $INNER_POOL" quiet swan2 start
+	check "the first HeNB connects, and asks for everything" swan up
+	check "the second one connects, and asks for the core and the other HeNBs" swan2 up
+	a=$(inner_of henb-0001) b=$(inner_of henb-0002)
+	check "both have X2 ($a, $b)" eval 'x2_of henb-0001 true && x2_of henb-0002 true'
+	check "traffic to the core" ping_core
+	serve
+	check "X2AP from the first to the second" from_a sctp 36422 36422
+	check "X2AP from the second to the first" from_b sctp 36422 36422
+	check "X2AP from another source port" from_a sctp 36422 50001
+	check "GTP-U from the first to the second" from_a udp 2152 2153
+	check "GTP-U from the second to the first" from_b udp 2152 2153
+	check "GTP-U in fragments" from_a udp 2152 2153 3000
+
+	check "test of the test: the second HeNB answers on other ports too" eval \
+		'in_ns henb2 python3 -I "$tool" ask "$b" "$b" udp 161 && in_ns henb2 python3 -I "$tool" ask "$b" "$b" sctp 36412 5000'
+	check "another UDP port is blocked" nothing_at b from_a udp 161 5000
+	check "  also from the source port of GTP-U" nothing_at b from_a udp 161 2152
+	check "another SCTP port is blocked" nothing_at b from_a sctp 36412 5000
+	check "  also from the source port of X2AP" nothing_at b from_a sctp 36412 36422
+	check "ping is blocked" not in_ns henb ping -c2 -i0.2 -W1 "$b"
+
+	in_ns segw nft delete table inet segw
+	check "with XFRM policies alone, X2 works" eval 'from_a sctp 36422 36422 && from_b udp 2152 2153'
+	check "  another UDP port is blocked" nothing_at b from_a udp 161 5000
+	check "  another SCTP port is blocked" nothing_at b from_a sctp 36412 5000
+	check "  ping is blocked" not in_ns henb ping -c2 -i0.2 -W1 "$b"
+	in_ns segw nft -f "$LAB_DIR/nft/segw-k.nft"
+
+	# A HeNB may not use the address of another one, and nobody outside may.
+	ip -n henb addr add 10.200.0.99/32 dev lo
+	own_sa henb "$HENB_NAT_IP" 10.200.0.99 "$b"
+	check "N15 X2 with another inner source is dropped" nothing_at b in_ns henb python3 -I "$tool" ask 10.200.0.99 "$b" udp 2152
+	ip -n nat addr add 10.200.0.77/32 dev lo
+	ip -n nat route add "$INNER_POOL" via "$SEGW_OUT_IP"
+	local plain=(in_ns nat python3 -I "$tool" ask 10.200.0.77 "$b" udp 2152)
+	plain_arrives() {
+		in_ns segw timeout 4 tcpdump -Z root --immediate-mode -c1 -lnni s-out 'udp and src 10.200.0.77' >/dev/null 2>&1 &
+		local dump=$!
+		sleep 0.5
+		"${plain[@]}" >/dev/null 2>&1 || true
+		wait "$dump"
+	}
+	check "test of the test: unencrypted X2 gets as far as the SeGW" plain_arrives
+	check "N14 unencrypted X2 is dropped" nothing_at b "${plain[@]}"
+	in_ns segw nft delete table inet segw
+	check "N14   also by the XFRM policies alone" nothing_at b "${plain[@]}"
+	in_ns segw nft -f "$LAB_DIR/nft/segw-k.nft"
+
+	check "both HeNBs rekey" eval 'vici --rekey --child s1 && vici2 --rekey --child s1 && vici --rekey --ike henb'
+	check "X2 after the rekeys" eval 'from_a sctp 36422 36422 && from_b sctp 36422 36422 && from_a udp 2152 2153 && from_b udp 2152 2153'
+	check "the second HeNB disconnects" swan2 down
+	check "X2 to it is not answered" not from_a udp 2152 2153
+	check "  and leaves nowhere unencrypted" no_leak from_a udp 2152 2153
+	swan down >/dev/null
+	check "no policy is left" soon eval '[[ $(ip netns exec segw ip xfrm policy | grep -c "priority 1000 ") == 0 ]]'
+
+	# Only the first one has X2 now.
+	export X2='"henb-0001.vendor.test"'
+	quiet segwd stop
+	quiet segwd start
+	check "only one with X2: both connect" eval 'swan up && swan2 up'
+	a=$(inner_of henb-0001) b=$(inner_of henb-0002)
+	check "  the second has none" eval 'x2_of henb-0001 true && x2_of henb-0002 false'
+	serve
+	check "  it can't be reached" nothing_at b from_a udp 2152 2153
+	own_sa henb2 "$HENB2_IP" "$b" "$a"
+	local blocked
+	blocked=$(xfrm_stat XfrmInPolBlock)
+	check "  and reaches nobody, even if it sends through its tunnel" nothing_at a from_b udp 2152 2153
+	check "  the SeGW dropped that after decryption" grew XfrmInPolBlock "$blocked"
+	check "  both reach the core" eval 'ping_core && in_ns henb2 ping -c3 -i0.1 -W1 "$CORE_IP"'
 }
 
 liveness() {
@@ -562,9 +675,9 @@ mkdir -p "$RUN_DIR"
 trap 'echo "FAIL  the script stopped in line $LINENO: $BASH_COMMAND"' ERR
 set -E
 case $suite in
-tunnel | security | liveness | revocation | negative | scale | algorithms | libreswan | keylog | soak) "$suite" "$@" ;;
+tunnel | security | x2 | liveness | revocation | negative | scale | algorithms | libreswan | keylog | soak) "$suite" "$@" ;;
 *)
-	sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//' >&2
+	sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//' >&2
 	exit 2
 	;;
 esac

@@ -81,7 +81,7 @@ func New(cfg *config.Config, opt Options) (*Daemon, error) {
 		Warn:    func(msg string, err error) { d.log.Warn(msg, "err", err) },
 	})
 	authn := &auth.Authenticator{
-		Roots: cred.Roots, MaxCerts: cfg.Trust.MaxPeerCerts, Allow: cfg.Policy.Allow, Deny: d.deny,
+		Roots: cred.Roots, MaxCerts: cfg.Trust.MaxPeerCerts, Allow: cfg.Policy.Allow, X2: cfg.Policy.X2HeNBs, Deny: d.deny,
 		AllowSHA1: cfg.Policy.AllowSHA1, Revocation: d.revoke,
 	}
 	if cfg.Policy.AllowlistFile != "" {
@@ -96,7 +96,7 @@ func New(cfg *config.Config, opt Options) (*Daemon, error) {
 		Local: cfg.Listen.Address, IKEPort: cfg.Listen.IKEPort, NATTPort: cfg.Listen.NATTPort,
 		ID: id, Key: cred.Key, AllowSHA1: cfg.Policy.AllowSHA1, Auth: authn,
 		RequireCP: cfg.Policy.RequireCP, RequirePFS: cfg.Policy.RequirePFS,
-		Core: cfg.CorePrefixes, DNS: cfg.Pool.DNS,
+		Core: cfg.CorePrefixes, X2: cfg.Pool.CIDR, DNS: cfg.Pool.DNS,
 		Pool: d.pool, Registry: d.reg, Dataplane: opt.Dataplane,
 		FragmentSize: cfg.Timers.FragmentSize, HalfOpenTimeout: cfg.DoS.HalfOpenTimeout.D(),
 		DPDDelay: cfg.Timers.DPDDelay.D(), RetransmitWait: cfg.Timers.RetransmitWait.D(),

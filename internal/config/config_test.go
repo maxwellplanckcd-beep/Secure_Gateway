@@ -41,6 +41,8 @@ func TestParse(t *testing.T) {
 		{`["ca.crt"]`, `[]`, "henb_cas"},
 		{`["*.vendor.test"]`, `[]`, "policy.allow"},
 		{`["*.vendor.test"]`, `["[a"]`, "pattern"},
+		{`"policy": {`, `"policy": {"x2_henbs": ["[a"], `, "x2_henbs"},
+		{`"policy": {`, `"policy": {"x2_henbs": [""], `, "x2_henbs"},
 		{`"policy": {`, `"policy": {"profiles": {"*": {"auth": "eap"}}, `, "profiles"},
 		{`"172.16.0.0/24"`, `"10.200.0.128/25"`, "overlaps"},
 		{`"172.16.0.0/24"`, `"172.16.0.1/24"`, "host bits"},

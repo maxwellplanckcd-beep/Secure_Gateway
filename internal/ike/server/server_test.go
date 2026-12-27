@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/x509"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"math/rand/v2"
@@ -271,6 +272,47 @@ func TestConnect(t *testing.T) {
 			g.ok("delete", c.Delete(t.Context()))
 			g.eventually("session gone", func() bool { return len(g.cfg.Registry.List()) == 0 && len(g.dp.SAs(dataplane.In)) == 0 })
 		})
+	}
+}
+
+// TestX2: only the HeNBs on the list may reach the others, also after rekeys.
+func TestX2(t *testing.T) {
+	g := start(t, func(c *sa.Config, _ *Config) {
+		c.X2 = netip.MustParsePrefix("10.200.0.0/29")
+		c.Auth.X2 = []string{"henb-1.*", "henb-3.vendor.test"}
+	})
+	check := func(c *peer.Client, x2 bool) {
+		t.Helper()
+		var got []string
+		for _, s := range c.Child.TSr {
+			got = append(got, s.StartAddr.String()+"-"+s.EndAddr.String())
+		}
+		want := []string{"172.16.0.0-172.16.0.255"}
+		if x2 {
+			want = append(want, "10.200.0.0-10.200.0.7")
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("selectors: %v, want %v", got, want)
+		}
+		if i, _ := g.cfg.Registry.ByInner(c.Inner); i.X2 != x2 {
+			t.Errorf("the registry says X2 = %v", i.X2)
+		}
+		spi, _ := g.dp.Route(c.Inner)
+		for _, s := range g.dp.SAs(dataplane.Out) {
+			if s.SPI == spi && s.X2 != x2 {
+				t.Errorf("the SA says X2 = %v", s.X2)
+			}
+		}
+	}
+	for i, x2 := range []bool{true, false, true} {
+		c := g.henb(fmt.Sprintf("henb-%d.vendor.test", i+1), nil)
+		g.connect(c)
+		check(c, x2)
+		g.ok("rekey", c.RekeyChild(t.Context(), 0))
+		check(c, x2)
+		g.ok("rekey IKE", c.RekeyIKE(t.Context(), true))
+		g.ok("rekey under the new IKE SA", c.RekeyChild(t.Context(), 0))
+		check(c, x2)
 	}
 }
 

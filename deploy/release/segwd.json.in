@@ -3,7 +3,7 @@
                   "cert": "/etc/segw/segw.crt", "chain": @CHAIN@, "key": "/etc/segw/segw.key" },
   "listen":     { "address": "@OUTER_IP@", "ike_port": 500, "natt_port": 4500 },
   "trust":      { "henb_cas": @HENB_CAS@, "max_peer_certs": 4 },
-  "policy":     { "allow": @HENB_NAMES@, "deny_file": "/var/lib/segw/deny.txt",
+  "policy":     { "allow": @HENB_NAMES@, "x2_henbs": @X2_HENBS@, "deny_file": "/var/lib/segw/deny.txt",
                   "allowlist_file": "", "require_cp": true, "require_pfs": false,
                   "allow_rsa_sha1_auth": false },
   "proposals":  { "ike": ["aes128gcm16-prfsha256-ecp256", "aes128gcm16-prfsha256-x25519", "aes256gcm16-prfsha384-ecp384",

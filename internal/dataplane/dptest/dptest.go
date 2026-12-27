@@ -46,6 +46,7 @@ func Run(t *testing.T, dp dataplane.Dataplane) {
 	}
 	for _, encap := range []bool{false, true} {
 		in, out := NewSA(0x1001, dataplane.In, inner.String(), encap), NewSA(0x2001, dataplane.Out, inner.String(), encap)
+		out.X2 = encap
 		want("route to an unknown SA", dp.SetRoute(ctx, inner, out.SPI), dataplane.ErrNotFound)
 		ok("add in", dp.AddSA(ctx, in))
 		ok("add out", dp.AddSA(ctx, out))

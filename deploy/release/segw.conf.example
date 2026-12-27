@@ -18,6 +18,10 @@ CORE_NETS="172.16.0.2 172.16.0.3"     # what the HeNBs may reach: addresses of M
                                       # whole subnets like 172.16.0.0/24; separate with spaces
 POOL="10.200.0.0/24"                  # inner addresses for the HeNBs; must be unused elsewhere
 
+# --- X2, for handovers from one HeNB to another: which HeNBs may reach each other through the
+# SeGW. Names or patterns as in HENB_NAMES; separate with spaces. Empty: none.
+X2_HENBS=""
+
 # --- SSH from the outside. With "no", the packet filter blocks SSH on OUTER_IF only.
 SSH_OUTSIDE="no"
 

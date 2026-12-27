@@ -27,13 +27,14 @@ fi
 if [[ $# == 1 ]]; then
 	conf=$(readlink -f "$1")
 	[[ -f $conf ]] || die "$1 not found"
-	SEGW_NAME='' SEGW_CERT='' SEGW_KEY='' SEGW_CHAIN='' HENB_CAS='' HENB_NAMES='' OUTER_IF='' OUTER_IP='' CORE_NETS='' POOL='' SSH_OUTSIDE=no ONE_INTERFACE=no OTHER_SERVICES=no ANSWER_ARP=no
+	SEGW_NAME='' SEGW_CERT='' SEGW_KEY='' SEGW_CHAIN='' HENB_CAS='' HENB_NAMES='' OUTER_IF='' OUTER_IP='' CORE_NETS='' POOL='' SSH_OUTSIDE=no ONE_INTERFACE=no OTHER_SERVICES=no ANSWER_ARP=no X2_HENBS=''
 	. "$conf"
 	for v in SEGW_NAME SEGW_CERT SEGW_KEY HENB_CAS HENB_NAMES OUTER_IF OUTER_IP CORE_NETS POOL; do
 		[[ -n ${!v} ]] || die "$1: $v is empty"
 		# These values end up in JSON, nft and shell files.
 		[[ ${!v} =~ ^[A-Za-z0-9\ ._/:*@-]+$ ]] || die "$1: $v contains a character that isn't allowed"
 	done
+	[[ $X2_HENBS =~ ^[A-Za-z0-9\ ._*-]*$ ]] || die "$1: X2_HENBS contains a character that isn't allowed"
 	for v in SSH_OUTSIDE ONE_INTERFACE OTHER_SERVICES ANSWER_ARP; do
 		[[ ${!v} == yes || ${!v} == no ]] || die "$1: $v must be yes or no"
 	done
@@ -104,16 +105,18 @@ if [[ $# == 1 ]]; then
 	set -f # HENB_NAMES contains stars
 	sed -e "s|@ID_TYPE@|$id_type|" -e "s|@FQDN@|$fqdn|" -e "s|@OUTER_IP@|$OUTER_IP|" -e "s|@POOL@|$POOL|" \
 		-e "s|@CHAIN@|$(list ${chain[@]+"${chain[@]}"})|" -e "s|@HENB_CAS@|$(list "${cas[@]}")|" \
-		-e "s|@HENB_NAMES@|$(list $HENB_NAMES)|" -e "s|@CORE_NETS@|$(list $CORE_NETS)|" -e "s|@SHARED@|$shared|" \
+		-e "s|@HENB_NAMES@|$(list $HENB_NAMES)|" -e "s|@X2_HENBS@|$(list $X2_HENBS)|" -e "s|@CORE_NETS@|$(list $CORE_NETS)|" -e "s|@SHARED@|$shared|" \
 		"$here/files/segwd.json.in" >/etc/segw/segwd.json
 	set +f
+	X2=yes x2=''
+	[[ -n ${X2_HENBS// /} ]] || X2=no x2='#'
 	ssh='#'
 	[[ $SSH_OUTSIDE == yes ]] && ssh=''
 	to='oifname != "@OUTER_IF@" ' from='iifname != "@OUTER_IF@" '
 	[[ $ONE_INTERFACE == yes ]] && to='' from=''
-	sed -e "s|@TO_INNER@|$to|" -e "s|@FROM_INNER@|$from|" -e "s|@OUTER_IF@|$OUTER_IF|g" -e "s|@POOL@|$POOL|g" -e "s|@CORE_NETS@|$(sed 's/  */, /g' <<<"$CORE_NETS")|g" -e "s|@SSH@|$ssh|" \
+	sed -e "s|@TO_INNER@|$to|" -e "s|@FROM_INNER@|$from|" -e "s|@OUTER_IF@|$OUTER_IF|g" -e "s|@POOL@|$POOL|g" -e "s|@CORE_NETS@|$(sed 's/  */, /g' <<<"$CORE_NETS")|g" -e "s|@SSH@|$ssh|" -e "s|@X2@|$x2|" \
 		"$here/files/$filter" >/etc/segw/segw.nft
-	for v in OUTER_IF OUTER_IP CORE_NETS POOL ONE_INTERFACE OTHER_SERVICES ANSWER_ARP; do echo "$v=\"${!v}\""; done >/etc/segw/net.conf
+	for v in OUTER_IF OUTER_IP CORE_NETS POOL ONE_INTERFACE OTHER_SERVICES ANSWER_ARP X2; do echo "$v=\"${!v}\""; done >/etc/segw/net.conf
 	chown root:segw /etc/segw/segwd.json
 	chmod 0640 /etc/segw/segwd.json
 	chmod 0644 /etc/segw/net.conf /etc/segw/segw.nft
@@ -126,10 +129,11 @@ sysctl -q -p /etc/sysctl.d/90-segw.conf
 systemctl daemon-reload
 systemctl enable --quiet segw-net.service segwd.service
 if grep -qx 'OTHER_SERVICES="yes"' /etc/segw/net.conf; then
-	systemctl enable --quiet --now segw-net-watch.timer
+	systemctl enable --quiet segw-net-watch.timer
 else
 	systemctl disable --quiet --now segw-net-watch.timer
 fi
 systemctl restart segw-net.service segwd.service || { journalctl -u segw-net -u segwd -n 20 --no-pager >&2; die "the start failed"; }
+if systemctl is-enabled --quiet segw-net-watch.timer; then systemctl restart segw-net-watch.timer; fi # needs segw-net
 echo "$(/usr/local/bin/segwd -version) is running."
 /usr/local/libexec/segw-net check || echo "Something above needs your attention; see INSTALL.md, 'When something is wrong'."

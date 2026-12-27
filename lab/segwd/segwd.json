@@ -2,7 +2,7 @@
   "identity":   { "fqdn": "segw.operator.test", "cert": "@PKI@/segw.crt", "key": "@PKI@/segw.key" },
   "listen":     { "address": "198.51.100.1" },
   "trust":      { "henb_cas": ["@PKI@/vendor-root.crt"] },
-  "policy":     { "allow": ["*.vendor.test"], "deny_file": "@RUN@/deny.txt" },
+  "policy":     { "allow": ["*.vendor.test"], "x2_henbs": [@X2@], "deny_file": "@RUN@/deny.txt" },
   "proposals":  { "ike": ["aes128gcm16-prfsha256-ecp256", "aes128gcm16-prfsha256-x25519",
                           "aes256gcm16-prfsha384-ecp384", "aes128-sha256-prfsha256-ecp256"],
                   "esp": ["aes128gcm16-noesn", "aes256gcm16-noesn", "aes128-sha256-noesn"] },

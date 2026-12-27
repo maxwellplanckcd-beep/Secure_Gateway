@@ -12,6 +12,8 @@
 //  5. Mapping is reported only for packets that passed the ESP integrity check.
 //  6. FirstUse is reported once per inbound SA, after its first decrypted packet.
 //  7. The caller may overwrite Keymat after AddSA returns.
+//  8. Traffic from one inner address to another passes only if the routed SAs of both have X2
+//     set, and only on the ports of X2Services.
 package dataplane
 
 import (
@@ -59,9 +61,22 @@ type SA struct {
 	Keymat       []byte
 	ReplayWindow uint32 // In only
 
+	// X2: this HeNB may exchange X2 traffic with other HeNBs, through their tunnels. Out only.
+	X2 bool
+
 	HardBytes, HardPackets uint64        // 0 = unlimited
 	HardTime               time.Duration // 0 = unlimited; a safety net under the IKE side's own timer
 }
+
+// Service is an IP protocol and the port its server listens on.
+type Service struct {
+	Proto uint8
+	Port  uint16
+}
+
+// X2Services are what X2 consists of (TS 36.420): X2AP over SCTP (TS 36.422) for the signalling,
+// GTP-U over UDP (TS 29.281) for the data that is forwarded during a handover.
+var X2Services = []Service{{132, 36422}, {17, 2152}}
 
 // Stats are the counters of one SA.
 type Stats struct {

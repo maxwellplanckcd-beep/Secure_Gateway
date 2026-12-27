@@ -18,6 +18,7 @@ type Info struct {
 	InnerIP     netip.Addr     `json:"inner_ip"`
 	Outer       netip.AddrPort `json:"outer"`
 	NAT         bool           `json:"nat"`
+	X2          bool           `json:"x2"` // may exchange X2 traffic with other HeNBs
 	SPIi        string         `json:"ike_spi_i"`
 	SPIr        string         `json:"ike_spi_r"`
 	ChildIn     string         `json:"child_spi_in"`

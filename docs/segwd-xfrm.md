@@ -57,7 +57,7 @@ A good reading order is one attach from top to bottom: `server.dispatchInit` →
 
 ## 3. Run it for real
 
-`scripts/release.sh 0.5.4` runs all checks and builds an installable package in `dist/`. The package has
+`scripts/release.sh 0.6.0` runs all checks and builds an installable package in `dist/`. The package has
 its own guide for installation and operation: [INSTALL.md](../deploy/release/INSTALL.md).
 
 | In the package | From | What it is |
@@ -134,6 +134,7 @@ stay, so nothing leaves unencrypted. To remove them on a machine that is no long
 | 6.13 | API on 127.0.0.1 | also `unix:/path` | file permissions decide who may use it |
 | 6.13 | — | SIGHUP reloads the deny list | |
 | 8.1 | a reqid per Child SA; the kernel picks the newest state | reqid = inner address, and the `out` policy names the SPI | the switch to a new SA is one atomic step |
+| 6.8, 8.1 | a HeNB reaches only the core | `policy.x2_henbs`: HeNBs on this list also reach each other, on the ports of X2 only. Their TSr includes the pool, and their policies the pool with those ports | handovers over X2 through the SeGW (TS 33.320 §4.3.4). The policies need whole packets to see the ports; conntrack puts fragments together before |
 | 8.4 | nftables is the second line of defence | permanent `block` policies for the pool and the core prefixes | with the rules of §8.4 alone, the core's packets to a *disconnected* HeNB would leave unencrypted |
 
 ## 6. Tests
@@ -142,12 +143,12 @@ stay, so nothing leaves unencrypted. To remove them on a machine that is no long
 scripts/check.sh            # format, vet, staticcheck, unit tests with -race, kernel tests, govulncheck
 LAB=1 scripts/check.sh      # plus the lab tests
 lab/rootless.sh lab/test-segwd.sh soak 300
-lab/rootless.sh lab/test-release.sh IMAGE dist/segw-0.5.4-linux-amd64.tar.gz    # needs KVM and a cloud image
+lab/rootless.sh lab/test-release.sh IMAGE dist/segw-0.6.0-linux-amd64.tar.gz    # needs KVM and a cloud image
 go test ./internal/ike/sa -run xxx -fuzz FuzzPayloads -fuzztime 1h
 ```
 
 The lab tests use strongSwan 6.1 and libreswan 5.4 as HeNBs, with and without NAT, and cover the
-negative matrix of PLAN.md §12.3 (N1 to N20). Two of them test the test itself: a leak detector that
+negative matrix of PLAN.md §12.3 (N1 to N20). Some of them test the test itself: a leak detector that
 never fires proves nothing. The `keylog` suite lets `tshark` decrypt a capture with segwd's key log.
 
 Don't edit `lab/test-segwd.sh` while it runs: bash reads a script piece by piece.
@@ -158,7 +159,8 @@ Don't edit `lab/test-segwd.sh` while it runs: bash reads a script piece by piece
 - **Device authentication only.** The optional hosting party authentication of TS 33.320 (EAP-AKA) is missing.
 - **A restart disconnects every HeNB.** Nothing is saved, and there is no second SeGW to take over.
 - **The SeGW's RSA signatures are always PKCS#1 v1.5 with SHA-256.** A HeNB that accepts only RSA-PSS needs an ECDSA certificate on this side.
-- **Narrower selectors are negotiated but not enforced.** If a HeNB asks for part of a core prefix, the kernel policy still covers the whole prefix.
+- **Narrower selectors are negotiated but not enforced.** If a HeNB asks for part of a core prefix, the kernel policy still covers the whole prefix. The TSr of a HeNB with X2 covers the whole pool; the SeGW drops what isn't X2.
+- **X2 has no groups:** every HeNB in `x2_henbs` reaches every other one in it.
 - **An outbound SPI must be unique.** The HeNB chooses it. If two HeNBs choose the same one, the second gets `TEMPORARY_FAILURE` and must try again.
 - **The private key is a file.** There is no HSM support, but only `crypto.Signer` is used, so it can be added.
 - **Detecting a revocation takes up to 1.5 × `revocation.refresh`** for a HeNB that is already connected.

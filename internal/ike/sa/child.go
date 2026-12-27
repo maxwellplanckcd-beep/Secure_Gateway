@@ -64,7 +64,7 @@ func (s *Session) installChild(esp crypto.ESPSuite, out uint32, i2r, r2i []byte)
 	s.cfg.KeyLog.ESP(in)
 
 	o := in
-	o.SPI, o.Dir, o.Keymat, o.ReplayWindow = out, dataplane.Out, r2i, 0
+	o.SPI, o.Dir, o.Keymat, o.ReplayWindow, o.X2 = out, dataplane.Out, r2i, 0, s.x2
 	err := dataplane.ErrExists // the HeNB chose an SPI that another HeNB already uses
 	added := s.tr.AddChild(out, dataplane.Out, s)
 	if added {
@@ -200,7 +200,7 @@ func (s *Session) rekeyChild(i *ikeSA, offer *message.SA, ni []byte, ps payloads
 	if !ok || (want == 0 && s.cfg.RequirePFS) {
 		return refuse(message.NotifyNoProposalChosen, nil, "no acceptable ESP proposal")
 	}
-	tsi, tsr := narrow(ps.ts(true), ps.ts(false), s.inner, s.cfg.Core)
+	tsi, tsr := narrow(ps.ts(true), ps.ts(false), s.inner, s.reach())
 	if tsi == nil {
 		return refuse(message.NotifyTSUnacceptable, nil, "traffic selectors don't cover the tunnel")
 	}

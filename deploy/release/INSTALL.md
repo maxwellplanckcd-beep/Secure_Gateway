@@ -69,7 +69,7 @@ sudo /usr/local/libexec/segw-net check
 | SeGW identity | `SEGW_NAME`: the same address (type IPv4), or the domain name (type FQDN) |
 | Its own identity (type FQDN) | exactly the name in its certificate |
 | Trusted CA | `segw-ca.crt` |
-| Remote networks (traffic selectors) | your `CORE_NETS`, or 0.0.0.0/0; the SeGW allows only `CORE_NETS` |
+| Remote networks (traffic selectors) | your `CORE_NETS`, or 0.0.0.0/0; the SeGW allows only `CORE_NETS` (and `POOL` for X2) |
 | Inner address | requested from the SeGW |
 | Rekey times | IKE SA below 8 h, Child SA below 2 h |
 
@@ -84,6 +84,16 @@ sudo segwctl sessions
 
 **Packet size:** behind a NAT, 1,438 bytes fit into the tunnel. GTP-U takes 36 of them, so the phones'
 packets should be at most 1,402 bytes. Set the MTU in the core accordingly.
+
+**Handovers over X2.** Normally a HeNB reaches only the core, and handovers go through the MME (S1). To let
+HeNBs talk to each other directly, name them in `X2_HENBS`, for example `X2_HENBS="*.henb.example.net"`, and run
+`sudo ./install.sh segw.conf`; every HeNB reconnects.
+
+- **Both sides must be listed.** They reach each other through their tunnels and the SeGW, and need no further certificates (TS 33.320 §4.3.4).
+- **Only X2 passes:** X2AP (SCTP port 36422) and GTP-U (UDP port 2152). A ping from one HeNB to another is blocked.
+- **On the HeNB,** the remote networks must include `POOL`; 0.0.0.0/0 does.
+- **The X2 address of a HeNB is its inner address.** If you enter the neighbours by hand, give the HeNBs fixed inner addresses (section 5). Otherwise they ask for it through the MME, which must pass on the S1AP messages *eNB* and *MME Configuration Transfer*.
+- `sudo segwctl session <name>` shows `"x2": true`.
 
 ## 5. Operate it
 
@@ -104,6 +114,7 @@ packets should be at most 1,402 bytes. Set the MTU in the core accordingly.
 | Remove | `sudo ./uninstall.sh` |
 
 - **`install.sh segw.conf` writes `/etc/segw/segwd.json` anew.** The old file stays next to it with a date in its name; copy your own changes back.
+- **After changing `POOL`, restart the machine.** Until then, the route for the old addresses stays, and with `ANSWER_ARP` the SeGW still answers for them.
 - **A fixed inner address for a HeNB:** `"static": { "0001.henb.example.net": "10.200.0.10" }` under `pool` in `segwd.json`.
 - **The SeGW's certificate runs out after 825 days.** The metric `segw_cert_expiry_seconds` counts down. To renew it, move the old files out of `pki/segw`, run `segw-pki segw` again, and copy the new `segw.crt` and `segw.key` over those in `/etc/segw`. Then `sudo chown root:segw /etc/segw/segw.*`, `sudo chmod 640 /etc/segw/segw.*`, and restart segwd.
 - **Revocation lists (CRL, OCSP) are off**, because your own CA publishes none; `segwctl deny` does the job. For vendor certificates that name a CRL or OCSP server, set `revocation.mode` to `both`.
@@ -151,7 +162,7 @@ TS 33.320 wants the SeGW at the edge of the core network. For a test network, th
 | `ANSWER_ARP="yes"` | you can't add the route for `POOL` to the MME or S-GW, and they look for the HeNBs in their own network (`tcpdump` shows `who-has 10.200.0.1` from them) | the SeGW answers for all addresses of `POOL` (proxy ARP) and passes the packets on |
 
 - **Without `ANSWER_ARP`, the MME and the S-GW need the route for `POOL`**, also if they are in the same network: `ip route add 10.200.0.0/24 via <OUTER_IP>`.
-- **If the machine uses iptables,** `segw-net` puts two rules for each entry of `CORE_NETS` at the top of the chain `FORWARD` (comment `segw`). They let only the tunnels' traffic pass. `segw-net-watch.timer` checks every minute that they are still the first ones, because other programs put theirs on top when they start.
+- **If the machine uses iptables,** `segw-net` puts two rules for each entry of `CORE_NETS`, and one for X2, at the top of the chain `FORWARD` (comment `segw`). They let only the tunnels' traffic pass. `segw-net-watch.timer` checks every minute that they are still the first ones, because other programs put theirs on top when they start.
 - **A filter made with `nft` that drops forwarded packets** isn't changed: allow `POOL` there yourself.
 - **Another IPsec program can't run beside it.** `segwd` needs UDP ports 500 and 4500 and removes all other IPsec tunnels of the machine when it starts. Stop the other program and keep it from starting with the machine, for example `sudo systemctl disable --now strongswan`.
 

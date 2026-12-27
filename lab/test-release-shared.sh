@@ -41,6 +41,8 @@ vm "sed -i 's/^ONE_INTERFACE=.*/ONE_INTERFACE=\"no\"/' $p/segw.conf"
 check "the core behind the same interface needs ONE_INTERFACE" prints "see ONE_INTERFACE" vm "sudo ./$p/install.sh $p/segw.conf"
 conf "$outer"
 check "nothing was changed so far" vm "! test -e /etc/segw && ! test -e /usr/local/bin/segwd"
+# Like a real server, the machine has been running for a while: the timer's first run is due at once.
+vm "while test \$(cut -d. -f1 /proc/uptime) -lt 70; do sleep 1; done"
 check "the installation works" outside_ssh "sudo ./$p/install.sh $p/segw.conf"
 ((fail == 0)) || { vm sudo journalctl -b -u segwd -u segw-net -n 30 --no-pager; exit 1; }
 vm sudo /usr/local/libexec/segw-net check | sed 's/^/      /' || true
@@ -115,7 +117,14 @@ check "  test of the test: arping works" ip netns exec core arping -c2 -w2 -I c0
 others_work "with ANSWER_ARP"
 check "a reload keeps it" vm "sudo systemctl reload segw-net"
 check "  traffic" ping_henb
-vm "sed -i 's/^ANSWER_ARP=\"yes\"/ANSWER_ARP=\"no\"/' $p/segw.conf"
+x2_tests
+others_work "with X2"
+check "X2 has its own rule in front of the other program's" vm "test \$(sudo iptables -S FORWARD | grep -c segw) = 5"
+vm "sed -i 's/^X2_HENBS=.*/X2_HENBS=\"\"/' $p/segw.conf"
+check "X2 can be switched off" vm "sudo ./$p/install.sh $p/segw.conf && test \$(sudo iptables -S FORWARD | grep -c segw) = 4 && ! sudo nft list table inet segw | grep -E '36422|2152'"
+vm "sed -i 's/^\(CORE_NETS=.*\)172\.16\.0\.3/\1172.16.0.4/' $p/segw.conf"
+check "a changed CORE_NETS replaces the old rules" vm "sudo ./$p/install.sh $p/segw.conf && sudo iptables -S FORWARD >fw && test \$(grep -c segw fw) = 4 && test \$(grep -c 172.16.0.4 fw) = 2 && ! grep -F 172.16.0.3 fw"
+vm "sed -i -e 's/^\(CORE_NETS=.*\)172\.16\.0\.4/\1172.16.0.3/' -e 's/^ANSWER_ARP=\"yes\"/ANSWER_ARP=\"no\"/' $p/segw.conf"
 check "ANSWER_ARP can be switched off" vm "sudo ./$p/install.sh $p/segw.conf && ! ip link show segw0 2>/dev/null && test -z \"\$(ip neigh show proxy)\""
 vm "sed -i 's/^ANSWER_ARP=\"no\"/ANSWER_ARP=\"yes\"/' $p/segw.conf && sudo ./$p/install.sh $p/segw.conf" >/dev/null
 

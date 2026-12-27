@@ -24,17 +24,27 @@ func lastAddr(p netip.Prefix) netip.Addr {
 	return netip.AddrFrom4(b)
 }
 
+// reach lists what the HeNB may send to: the core, and the other HeNBs if it has X2. The
+// selectors don't name the ports of X2, since not every HeNB can handle that. The data plane
+// lets nothing else through.
+func (s *Session) reach() []netip.Prefix {
+	if !s.x2 {
+		return s.cfg.Core
+	}
+	return append(slices.Clone(s.cfg.Core), s.cfg.X2)
+}
+
 // narrow chooses the traffic selectors of the Child SA from what the HeNB offered (RFC 7296
-// §2.9): exactly the inner address on its side, the core prefixes on ours. It returns nil
+// §2.9): exactly the inner address on its side, the prefixes of reach on ours. It returns nil
 // selectors if nothing is left.
-func narrow(offerI, offerR []message.TrafficSelector, inner netip.Addr, core []netip.Prefix) (tsi, tsr []message.TrafficSelector) {
+func narrow(offerI, offerR []message.TrafficSelector, inner netip.Addr, reach []netip.Prefix) (tsi, tsr []message.TrafficSelector) {
 	for _, s := range offerI {
 		if anyTraffic(s) && s.StartAddr.Compare(inner) <= 0 && s.EndAddr.Compare(inner) >= 0 {
 			tsi = []message.TrafficSelector{tsRange(inner, inner)}
 			break
 		}
 	}
-	for _, p := range core {
+	for _, p := range reach {
 		for _, s := range offerR {
 			if !anyTraffic(s) {
 				continue

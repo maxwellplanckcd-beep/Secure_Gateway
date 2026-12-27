@@ -19,5 +19,13 @@ table inet segw {
 		iifname "s-out" ip saddr 10.200.0.0/24 ip daddr 172.16.0.0/24 meta ipsec exists accept
 		# to a HeNB: only what goes into a tunnel
 		iifname "s-core" ip saddr 172.16.0.0/24 ip daddr 10.200.0.0/24 rt ipsec exists accept
+		# from one HeNB to another: only X2; segwd's IPsec policies know which HeNBs may
+		iifname "s-out" oifname "s-out" ip saddr 10.200.0.0/24 ip daddr 10.200.0.0/24 meta ipsec exists rt ipsec exists jump x2
+	}
+	chain x2 {
+		sctp dport 36422 accept # X2AP, the signalling
+		udp dport 2152 accept # GTP-U, forwarded data
+		ct state established sctp sport 36422 accept # answers
+		ct state established udp sport 2152 accept
 	}
 }

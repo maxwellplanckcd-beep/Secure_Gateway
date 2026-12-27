@@ -15,10 +15,18 @@ table inet segw {
 		@SSH@tcp dport 22 accept
 		drop
 	}
-	# Through this machine: only between the tunnels and the core.
+	# Through this machine: only between the tunnels and the core, and X2.
 	chain forward {
 		type filter hook forward priority filter; policy drop;
 		iifname "@OUTER_IF@" @TO_INNER@ip saddr @POOL@ ip daddr { @CORE_NETS@ } meta ipsec exists accept
 		@FROM_INNER@oifname "@OUTER_IF@" ip saddr { @CORE_NETS@ } ip daddr @POOL@ rt ipsec exists accept
+		# From one HeNB to another: only X2, for those in X2_HENBS (segwd's IPsec policies know which).
+		@X2@iifname "@OUTER_IF@" oifname "@OUTER_IF@" ip saddr @POOL@ ip daddr @POOL@ meta ipsec exists rt ipsec exists jump x2
+	}
+	chain x2 {
+		@X2@sctp dport 36422 accept # X2AP, the signalling
+		@X2@udp dport 2152 accept # GTP-U, forwarded data
+		@X2@ct state established sctp sport 36422 accept # answers
+		@X2@ct state established udp sport 2152 accept
 	}
 }
