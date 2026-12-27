@@ -36,6 +36,7 @@ type Config struct {
 
 	IKE       string // "" = aes128gcm16-prfsha256-ecp256
 	ESP       string // "" = aes128gcm16-noesn
+	NoESN     bool   // leave the ESN transform out of ESP offers, as strongSwan 5.9.1 does without esp_proposals
 	NAT       bool   // pretend that there is a NAT
 	KEGroup   uint16 // send a KE payload for this group instead of the one in IKE
 	Fragment  int    // split messages into pieces of this size; 0 = never

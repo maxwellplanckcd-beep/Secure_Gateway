@@ -453,6 +453,7 @@ func TestProposals(t *testing.T) {
 		{"cbc", espProp(espCBC.Transforms(0)), espCBC, 0, true},
 		{"pfs", espProp(esp.Transforms(message.KEECP256)), esp, message.KEECP256, true},
 		{"pfs with another group", espProp(esp.Transforms(message.KEECP384)), ESPSuite{}, 0, false},
+		{"no ESN transform", espProp([]message.Transform{encrTransform(esp.Encr, 128)}), esp, 0, true}, // strongSwan 5.9.1
 		{"only ESN", espProp([]message.Transform{encrTransform(esp.Encr, 128), {Type: message.TransformESN, ID: message.ESNYes}}), ESPSuite{}, 0, false},
 		{"other key length", espProp([]message.Transform{encrTransform(esp.Encr, 256), {Type: message.TransformESN}}), ESPSuite{}, 0, false},
 		{"bad SPI size", []message.Proposal{{Protocol: message.ProtocolESP, SPI: spi[:2], Transforms: esp.Transforms(0)}}, ESPSuite{}, 0, false},

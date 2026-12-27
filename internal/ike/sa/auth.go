@@ -130,7 +130,7 @@ func (s *Session) handleAuth(ctx context.Context, i *ikeSA, ps payloads) (resp [
 	if wantsIP {
 		resp = append(resp, s.configReply())
 	}
-	resp = append(resp, espAnswer(chosen.Number, c.in, esp, 0),
+	resp = append(resp, espAnswer(chosen, c.in, esp, 0),
 		&message.TS{Initiator: true, Selectors: tsi}, &message.TS{Selectors: tsr})
 
 	now := time.Now()

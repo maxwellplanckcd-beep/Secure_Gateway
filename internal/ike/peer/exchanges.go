@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
+	"slices"
 	"time"
 
 	"github.com/maxwellplanckcd-beep/Secure_Gateway/internal/ike/crypto"
@@ -25,7 +26,20 @@ func AnyTS() []message.TrafficSelector {
 }
 
 func (c *Client) espOffer(spi []byte, group uint16) *message.SA {
-	return &message.SA{Proposals: []message.Proposal{{Number: 1, Protocol: message.ProtocolESP, SPI: spi, Transforms: c.espS.Transforms(group)}}}
+	ts := c.espS.Transforms(group)
+	if c.cfg.NoESN {
+		ts = slices.DeleteFunc(ts, func(t message.Transform) bool { return t.Type == message.TransformESN })
+	}
+	return &message.SA{Proposals: []message.Proposal{{Number: 1, Protocol: message.ProtocolESP, SPI: spi, Transforms: ts}}}
+}
+
+// accepts tells whether answer accepts offer, which has one transform of each type: the answer
+// must then have the same ones (RFC 7296 §2.7).
+func accepts(answer, offer message.Proposal) bool {
+	return answer.Number == offer.Number && len(answer.Transforms) == len(offer.Transforms) &&
+		!slices.ContainsFunc(answer.Transforms, func(a message.Transform) bool {
+			return !slices.ContainsFunc(offer.Transforms, func(o message.Transform) bool { return a.Type == o.Type && a.ID == o.ID })
+		})
 }
 
 // Auth runs IKE_AUTH after Init and fills Inner and Child.
@@ -37,13 +51,14 @@ func (c *Client) Auth(ctx context.Context) error {
 		return err
 	}
 	spi := newSPI()
+	offer := c.espOffer(spi, 0)
 	ps := []message.Payload{id}
 	for _, der := range c.cfg.Certs {
 		ps = append(ps, &message.Cert{Encoding: message.CertX509Signature, Data: der})
 	}
 	ps = append(ps, sig,
 		&message.CP{CFGType: message.CFGRequest, Attributes: []message.CPAttribute{{Type: message.CPInternalIP4Address}, {Type: message.CPInternalIP4DNS}}},
-		c.espOffer(spi, 0), &message.TS{Initiator: true, Selectors: AnyTS()}, &message.TS{Selectors: AnyTS()})
+		offer, &message.TS{Initiator: true, Selectors: AnyTS()}, &message.TS{Selectors: AnyTS()})
 	if c.cfg.EditAuth != nil {
 		ps = c.cfg.EditAuth(ps)
 	}
@@ -68,15 +83,18 @@ func (c *Client) Auth(ctx context.Context) error {
 			c.AuthLifetime = time.Duration(binary.BigEndian.Uint32(n.Data)) * time.Second
 		}
 	}
-	return c.setChild(sa, spi, nil, c.init.ni, c.init.nr, ps)
+	return c.setChild(sa, offer, nil, c.init.ni, c.init.nr, ps)
 }
 
-func (c *Client) setChild(sa *ike, spi, shared, ni, nr []byte, ps []message.Payload) error {
+func (c *Client) setChild(sa *ike, offer *message.SA, shared, ni, nr []byte, ps []message.Payload) error {
 	ans := find[*message.SA](ps)
 	if ans == nil || len(ans.Proposals) != 1 || len(ans.Proposals[0].SPI) != 4 {
 		return errors.New("peer: no usable SA payload in the answer")
 	}
-	ch := Child{In: binary.BigEndian.Uint32(spi), Out: binary.BigEndian.Uint32(ans.Proposals[0].SPI)}
+	if !accepts(ans.Proposals[0], offer.Proposals[0]) {
+		return fmt.Errorf("peer: the answer has other transforms than the offer: %+v", ans.Proposals[0].Transforms)
+	}
+	ch := Child{In: binary.BigEndian.Uint32(offer.Proposals[0].SPI), Out: binary.BigEndian.Uint32(ans.Proposals[0].SPI)}
 	ch.KeymatOut, ch.KeymatIn = crypto.ChildKeymat(sa.suite.PRF, sa.keys.D, shared, ni, nr, c.espS)
 	for _, p := range ps {
 		if t, ok := p.(*message.TS); ok && t.Initiator {
@@ -136,12 +154,12 @@ func (c *Client) RekeyChild(ctx context.Context, group uint16) error {
 func (c *Client) NewChild(ctx context.Context) error { return c.createChild(ctx, 0, nil) }
 
 func (c *Client) createChild(ctx context.Context, group uint16, rekey *message.Notify) error {
-	spi, ni := newSPI(), nonce()
+	offer, ni := c.espOffer(newSPI(), group), nonce()
 	var ps []message.Payload
 	if rekey != nil {
 		ps = append(ps, rekey)
 	}
-	ps = append(ps, c.espOffer(spi, group), &message.Nonce{Data: ni})
+	ps = append(ps, offer, &message.Nonce{Data: ni})
 	var kex *crypto.KeyExchange
 	if group != 0 {
 		var err error
@@ -170,7 +188,7 @@ func (c *Client) createChild(ctx context.Context, group uint16, rekey *message.N
 	if nr == nil {
 		return errors.New("peer: no nonce in the answer")
 	}
-	return c.setChild(sa, spi, shared, ni, nr.Data, ps)
+	return c.setChild(sa, offer, shared, ni, nr.Data, ps)
 }
 
 // DeleteChild deletes the Child SA on which this side receives with SPI in, and returns the

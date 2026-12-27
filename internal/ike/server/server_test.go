@@ -235,6 +235,7 @@ func TestConnect(t *testing.T) {
 		{name: "plain"},
 		{name: "NAT", edit: func(c *peer.Config) { c.NAT = true }, encap: true},
 		{name: "AES-CBC", edit: func(c *peer.Config) { c.IKE, c.ESP = "aes256-sha256-prfsha384-ecp384", "aes128-sha256-noesn" }},
+		{name: "no ESN transform", edit: func(c *peer.Config) { c.NoESN = true }},
 		{name: "RSA certificate", rsa: true},
 		{name: "fragments", edit: func(c *peer.Config) { c.Fragment, c.NAT = 400, true }, encap: true},
 		{name: "no fragmentation", edit: func(c *peer.Config) { c.NoFragExt = true }},
@@ -509,9 +510,13 @@ func TestReplace(t *testing.T) { // N17
 }
 
 func TestRekeyChild(t *testing.T) {
-	for _, group := range []uint16{0, message.KEECP256} {
+	for _, tt := range []struct {
+		group uint16
+		noESN bool
+	}{{0, false}, {message.KEECP256, false}, {0, true}, {message.KEECP256, true}} {
+		group := tt.group
 		g := start(t, nil)
-		c := g.henb(name, nil)
+		c := g.henb(name, func(c *peer.Config) { c.NoESN = tt.noESN })
 		g.connect(c)
 		old := c.Child
 		g.ok("rekey", c.RekeyChild(t.Context(), group))

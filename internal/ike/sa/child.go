@@ -146,9 +146,17 @@ func (s *Session) removeChild(c *child) {
 	s.removeChildSAs(c)
 }
 
-func espAnswer(number uint8, spi uint32, esp crypto.ESPSuite, ke uint16) *message.SA {
-	return &message.SA{Proposals: []message.Proposal{{Number: number, Protocol: message.ProtocolESP,
-		SPI: binary.BigEndian.AppendUint32(nil, spi), Transforms: esp.Transforms(ke)}}}
+// espAnswer accepts the proposal chosen. The answer has one transform of each type that was
+// offered and no others (RFC 7296 §2.7). Only ESN can be missing in an offer: strongSwan 5.9.1
+// without esp_proposals leaves it out for AES-GCM, and then refuses an answer with "no ESN".
+func espAnswer(chosen message.Proposal, spi uint32, esp crypto.ESPSuite, ke uint16) *message.SA {
+	isESN := func(t message.Transform) bool { return t.Type == message.TransformESN }
+	ts := esp.Transforms(ke)
+	if !slices.ContainsFunc(chosen.Transforms, isESN) {
+		ts = slices.DeleteFunc(ts, isESN)
+	}
+	return &message.SA{Proposals: []message.Proposal{{Number: chosen.Number, Protocol: message.ProtocolESP,
+		SPI: binary.BigEndian.AppendUint32(nil, spi), Transforms: ts}}}
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -241,7 +249,7 @@ func (s *Session) rekeyChild(i *ikeSA, offer *message.SA, ni []byte, ps payloads
 	s.lastRekey = now
 	s.cfg.Metrics.Rekey.Inc("child")
 	s.log.Info("Child SA rekeyed", "spi_in", fmt.Sprintf("%08x", c.in), "spi_out", fmt.Sprintf("%08x", c.out), "pfs", want != 0)
-	return slices.Concat([]message.Payload{espAnswer(chosen.Number, c.in, esp, want), &message.Nonce{Data: nr}}, answerKE,
+	return slices.Concat([]message.Payload{espAnswer(chosen, c.in, esp, want), &message.Nonce{Data: nr}}, answerKE,
 		[]message.Payload{&message.TS{Initiator: true, Selectors: tsi}, &message.TS{Selectors: tsr}})
 }
 
